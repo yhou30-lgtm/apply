@@ -20,14 +20,14 @@ export default function Onboarding() {
   const [targets, setTargets] = useState("");
   const [demo, setDemo] = useState(false);
 
-  useEffect(() => { if (ready && data.profile.onboarded) router.replace("/"); }, [ready, data.profile.onboarded, router]);
+  useEffect(() => { if (ready && data.profile.onboarded) router.replace("/overview"); }, [ready, data.profile.onboarded, router]);
 
   const toggle = (c: string) => setCountries((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
-  const skip = () => { saveProfile({ onboarded: true }); router.replace("/"); };
+  const skip = () => { saveProfile({ onboarded: true }); router.replace("/overview"); };
   const finish = () => {
     const names = targets.split("\n").map((s) => s.trim()).filter(Boolean);
     completeOnboarding({ name: name.trim(), curriculum, countries, entryYear, majors: majors.trim() }, names, demo);
-    router.replace("/");
+    router.replace("/overview");
   };
 
   const chip = (on: boolean) =>

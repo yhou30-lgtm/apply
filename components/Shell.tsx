@@ -10,7 +10,7 @@ import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { cx } from "./ui";
 
 const NAV = [
-  { href: "/", label: "Overview", icon: LayoutGrid },
+  { href: "/overview", label: "Overview", icon: LayoutGrid },
   { href: "/universities", label: "My Universities", icon: GraduationCap },
   { href: "/calendar", label: "Deadline Calendar", icon: CalendarDays },
   { href: "/requirements", label: "Requirements", icon: Columns3, soon: true },
@@ -29,14 +29,14 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
-        <Link href="/" onClick={onNavigate} className="flex items-center gap-2">
+        <Link href="/overview" onClick={onNavigate} className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[12px] font-semibold text-white">A</span>
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </Link>
       </div>
       <nav className="flex-1 space-y-0.5 px-2 py-2" aria-label="Main">
         {NAV.map(({ href, label, icon: Icon, soon }) => {
-          const active = href === "/" ? path === "/" : path.startsWith(href);
+          const active = path.startsWith(href);
           return (
             <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
               className={cx("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",

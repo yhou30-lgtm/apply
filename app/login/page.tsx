@@ -18,7 +18,7 @@ export default function Login() {
     return (
       <div className="mx-auto max-w-sm px-5 py-20 text-[13px] text-muted">
         Accounts are off. APPLY is running in local mode, so there is nothing to sign in to.{" "}
-        <button className="text-accent underline" onClick={() => router.replace("/")}>Open the app</button>
+        <button className="text-accent underline" onClick={() => router.replace("/overview")}>Open the app</button>
       </div>
     );
   }
@@ -32,7 +32,7 @@ export default function Login() {
     if (res.error) { setMsg(res.error.message); return; }
     if (mode === "up" && !res.data.session) { setMsg("Check your email to confirm your account, then sign in."); return; }
     reload();
-    router.replace("/");
+    router.replace("/overview");
   };
   return (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-5">
