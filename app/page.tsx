@@ -34,7 +34,6 @@ export default function Landing() {
           <div className="mt-6 flex gap-3">
             <Link href="/onboarding" className="rounded-md bg-ink px-4 py-2 text-[13px] font-medium text-white hover:bg-black">Set up my workspace</Link>
             <Link href="/overview" className="rounded-md border border-line bg-surface px-4 py-2 text-[13px] font-medium hover:bg-subtle">Open the app</Link>
-            <Link href="/demo" className="rounded-md border border-line bg-surface px-4 py-2 text-[13px] font-medium hover:bg-subtle">See a demo</Link>
           </div>
           <p className="mt-3 text-[12px] text-faint">Works for A-Level, IB and AP students. No account needed: your data stays in your browser.</p>
         </section>

@@ -16,9 +16,9 @@ const uid = () => crypto.randomUUID();
  * and requirement here is invented to show the interface. None of it is official
  * admissions information. All dates are offsets from today.
  */
-export function demoContent(idGen: () => string = uid): Pick<AppData, "universities" | "tasks" | "deadlines"> {
+export function demoContent(idGen: () => string = uid, base?: string): Pick<AppData, "universities" | "tasks" | "deadlines"> {
   const uid = idGen;
-  const t = today();
+  const t = base ?? today();
   const now = new Date().toISOString();
   const u = (name: string, country: string, course: string, platform: string,
     off: number | null, status: University["status"], priority: University["priority"], notes: string): University => ({
@@ -79,4 +79,18 @@ export function starterTasks(uni: University): Task[] {
     mk(`Plan essays and personal statement for ${uni.name}`, "essays"),
     mk(`Line up recommenders for ${uni.name}`, "recommendations"),
   ];
+}
+
+/**
+ * The workspace shown before any saved data exists, and in the server-rendered HTML.
+ * Ids and dates are fixed to the build date so the server and the first browser render match.
+ */
+export function previewData(): AppData {
+  let n = 0;
+  const base = process.env.NEXT_PUBLIC_BUILD_DATE || today();
+  return { ...emptyData(), ...demoContent(() => `demo-${++n}`, base) };
+}
+/** Same demo workspace with real ids and dates relative to the visitor's today. */
+export function freshPreview(): AppData {
+  return { ...emptyData(), ...demoContent() };
 }

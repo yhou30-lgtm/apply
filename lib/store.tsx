@@ -5,7 +5,7 @@ import type {
 } from "./types";
 import { CLOSED_STATUSES, STATUS_LABEL } from "./types";
 import { repo } from "./repo";
-import { demoContent, emptyData, starterTasks } from "./seed";
+import { demoContent, emptyData, freshPreview, previewData, starterTasks } from "./seed";
 import { today } from "./dates";
 
 const uid = () => crypto.randomUUID();
@@ -20,6 +20,8 @@ interface Store {
   ready: boolean;
   error: string;
   hasDemo: boolean;
+  /** True while showing the demo workspace because nothing is saved yet. */
+  preview: boolean;
   addUniversity(u: NewUni): string;
   updateUniversity(id: string, patch: Partial<NewUni>): void;
   deleteUniversity(id: string): void;
@@ -52,31 +54,49 @@ function log(text: string, kind: Activity["kind"], universityId?: string): Activ
   return { id: uid(), at: nowISO(), text, kind, universityId };
 }
 
-export function StoreProvider({ children, initial }: { children: ReactNode; initial?: AppData }) {
-  const [data, setData] = useState<AppData>(initial ?? emptyData());
-  const [ready, setReady] = useState(Boolean(initial));
+function stripDemo(d: AppData): AppData {
+  const gone = new Set(d.universities.filter((u) => u.demo).map((u) => u.id));
+  return {
+    ...d,
+    universities: d.universities.filter((u) => !u.demo),
+    tasks: d.tasks.filter((t) => !t.demo && !gone.has(t.universityId)),
+    deadlines: d.deadlines.filter((x) => !x.demo && !gone.has(x.universityId)),
+    activity: d.activity.filter((a) => !a.universityId || !gone.has(a.universityId)),
+  };
+}
+
+const markReady = () => { document.documentElement.dataset.ready = "1"; };
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  // The first render (and the server HTML) shows the demo workspace so the pages are never blank.
+  const [data, setData] = useState<AppData>(previewData);
+  const [ready, setReady] = useState(true);
+  const [fresh, setFresh] = useState(true);
+  const preview = fresh && !data.profile.onboarded;
   const [error, setError] = useState("");
   const loaded = useRef(false);
 
   const reload = useCallback(() => {
-    if (initial) return; // static preview: never touches storage
     loaded.current = false;
-    setReady(false);
     repo.load().then(
-      (d) => { setData(d); loaded.current = true; setReady(true); setError(""); },
-      (e: Error) => { setError(e.message); setReady(true); },
+      (d) => {
+        if (d.profile.onboarded || d.universities.length > 0) { setData(d); setFresh(false); }
+        else { setData(freshPreview()); setFresh(true); }
+        loaded.current = true; setReady(true); setError(""); markReady();
+      },
+      (e: Error) => { setError(e.message); setReady(true); markReady(); },
     );
   }, []);
   useEffect(() => { reload(); }, [reload]);
 
   // Persist after every change once the first load has finished.
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!loaded.current || preview) return;
     const t = setTimeout(() => {
       repo.save(data).then(() => setError(""), (e: Error) => setError(`Could not save: ${e.message}`));
     }, 250);
     return () => clearTimeout(t);
-  }, [data]);
+  }, [data, preview]);
 
   const mut = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);
 
@@ -147,7 +167,8 @@ export function StoreProvider({ children, initial }: { children: ReactNode; init
     const saveProfile: Store["saveProfile"] = (p) => mut((d) => ({ ...d, profile: { ...d.profile, ...p } }));
 
     const completeOnboarding: Store["completeOnboarding"] = (p, names, withDemo) =>
-      mut((d) => {
+      mut((d0) => {
+        const d = stripDemo(d0);
         const country = p.countries?.length === 1 ? p.countries[0] : "";
         const unis: University[] = names.map((name) => ({
           id: uid(), name, country, course: p.majors ?? "", platform: "", deadline: "",
@@ -176,18 +197,8 @@ export function StoreProvider({ children, initial }: { children: ReactNode; init
           deadlines: [...d.deadlines, ...demo.deadlines],
         };
       });
-    const clearDemo = () =>
-      mut((d) => {
-        const gone = new Set(d.universities.filter((u) => u.demo).map((u) => u.id));
-        return {
-          ...d,
-          universities: d.universities.filter((u) => !u.demo),
-          tasks: d.tasks.filter((t) => !t.demo && !gone.has(t.universityId)),
-          deadlines: d.deadlines.filter((x) => !x.demo && !gone.has(x.universityId)),
-          activity: d.activity.filter((a) => !a.universityId || !gone.has(a.universityId)),
-        };
-      });
-    const resetAll = () => setData(emptyData());
+    const clearDemo = () => mut((d) => ({ ...stripDemo(d), profile: { ...d.profile, onboarded: true } }));
+    const resetAll = () => { setFresh(false); setData(emptyData()); };
     const replaceAll = (n: AppData) => setData(n);
 
     const calendarItems: CalendarItem[] = [
@@ -201,13 +212,13 @@ export function StoreProvider({ children, initial }: { children: ReactNode; init
     ].sort((a, b) => a.date.localeCompare(b.date));
 
     return {
-      data, ready, error, hasDemo: data.universities.some((u) => u.demo),
+      data, ready, error, preview, hasDemo: data.universities.some((u) => u.demo),
       addUniversity, updateUniversity, deleteUniversity,
       addTask, updateTask, deleteTask, toggleTask,
       addDeadline, updateDeadline, deleteDeadline, toggleDeadline,
       saveProfile, completeOnboarding, loadDemo, clearDemo, resetAll, replaceAll, reload, calendarItems,
     };
-  }, [data, ready, error, mut, reload]);
+  }, [data, ready, error, preview, mut, reload]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

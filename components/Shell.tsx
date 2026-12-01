@@ -95,7 +95,7 @@ function LoadingScreen({ error }: { error: string }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { ready, data, error, hasDemo, clearDemo } = useStore();
+  const { ready, data, error, hasDemo, clearDemo, preview } = useStore();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [authed, setAuthed] = useState(!supabaseConfigured);
@@ -115,10 +115,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [router]);
 
   useEffect(() => {
-    if (ready && authed && !data.profile.onboarded) router.replace("/onboarding");
-  }, [ready, authed, data.profile.onboarded, router]);
+    if (ready && authed && !data.profile.onboarded && !preview) router.replace("/onboarding");
+  }, [ready, authed, data.profile.onboarded, preview, router]);
 
-  if (!ready || !authed || !data.profile.onboarded) {
+  if (!ready || !authed || (!data.profile.onboarded && !preview)) {
     return <LoadingScreen error={error} />;
   }
 
@@ -143,7 +143,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       {hasDemo && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-warn-soft px-4 py-2 text-[12px] text-warn sm:px-8">
           <span>Demo data. Universities, deadlines and tasks marked as demo are illustrative and are not official admissions information.</span>
-          <button onClick={clearDemo} className="font-medium underline underline-offset-2">Clear demo data</button>
+          {preview ? (
+            <Link href="/onboarding" className="font-medium underline underline-offset-2">Set up my own workspace</Link>
+          ) : (
+            <button onClick={clearDemo} className="font-medium underline underline-offset-2">Clear demo data</button>
+          )}
         </div>
       )}
       {error && <div className="border-b border-line bg-danger-soft px-4 py-2 text-[12px] text-danger sm:px-8">{error}</div>}

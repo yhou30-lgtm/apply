@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 html { background: #FAFAF9; }
+html[data-saved]:not([data-ready]) body { visibility: hidden; }
 body {
   @apply bg-canvas text-ink antialiased;
   font-feature-settings: "cv11", "ss01";
