@@ -52,13 +52,14 @@ function log(text: string, kind: Activity["kind"], universityId?: string): Activ
   return { id: uid(), at: nowISO(), text, kind, universityId };
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(emptyData());
-  const [ready, setReady] = useState(false);
+export function StoreProvider({ children, initial }: { children: ReactNode; initial?: AppData }) {
+  const [data, setData] = useState<AppData>(initial ?? emptyData());
+  const [ready, setReady] = useState(Boolean(initial));
   const [error, setError] = useState("");
   const loaded = useRef(false);
 
   const reload = useCallback(() => {
+    if (initial) return; // static preview: never touches storage
     loaded.current = false;
     setReady(false);
     repo.load().then(

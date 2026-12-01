@@ -16,7 +16,8 @@ const uid = () => crypto.randomUUID();
  * and requirement here is invented to show the interface. None of it is official
  * admissions information. All dates are offsets from today.
  */
-export function demoContent(): Pick<AppData, "universities" | "tasks" | "deadlines"> {
+export function demoContent(idGen: () => string = uid): Pick<AppData, "universities" | "tasks" | "deadlines"> {
+  const uid = idGen;
   const t = today();
   const now = new Date().toISOString();
   const u = (name: string, country: string, course: string, platform: string,

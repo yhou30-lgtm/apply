@@ -115,7 +115,7 @@ export const urgencyBar: Record<Urgency, string> = {
 export function Countdown({ date, completed }: { date: string; completed?: boolean }) {
   const u = urgency(date, completed);
   return (
-    <span className={cx("whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium", urgencyBg[u])}>
+    <span suppressHydrationWarning className={cx("whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium", urgencyBg[u])}>
       {completed ? "Done" : countdown(date)}
     </span>
   );
