@@ -111,7 +111,7 @@ export function OffersView() {
               return (
                 <button key={o.id} aria-pressed={on}
                   onClick={() => setPicked((picked ?? compare.map((c) => c.id)).includes(o.id) ? (picked ?? compare.map((c) => c.id)).filter((x) => x !== o.id) : [...(picked ?? compare.map((c) => c.id)), o.id])}
-                  className={cx("rounded-md border px-2 py-1 text-[12px]", on ? "border-ink bg-ink text-white" : "border-line bg-surface text-muted hover:text-ink")}>
+                  className={cx("rounded-md border px-2 py-1 text-[12px]", on ? "border-accent bg-accent text-white" : "border-line bg-surface text-muted hover:text-ink")}>
                   {name(o.universityId)}
                 </button>
               );

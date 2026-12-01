@@ -5,14 +5,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#FAFAF9",
+        canvas: "#FCFAF6",
         surface: "#FFFFFF",
-        subtle: "#F4F4F2",
-        line: "#E8E6E1",
+        subtle: "#F5F1E9",
+        line: "#E9E3D8",
         ink: "#1C1B19",
         muted: "#6B6A66",
         faint: "#9A988F",
-        accent: { DEFAULT: "#2F4EA8", soft: "#EDF0FA", ink: "#233B80" },
+        accent: { DEFAULT: "#0F766E", soft: "#E3F3F0", ink: "#0B5A54" },
+        coral: { DEFAULT: "#D9573B", soft: "#FCEDE8" },
+        amber: { DEFAULT: "#B7791F", soft: "#FBF1DC" },
         danger: { DEFAULT: "#C2362B", soft: "#FCEEEC" },
         warn: { DEFAULT: "#B7600A", soft: "#FDF1E3" },
         ok: { DEFAULT: "#2B7A4B", soft: "#EAF5EE" },

@@ -7,8 +7,10 @@ import {
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase";
+import { SECTIONS } from "@/lib/sections";
 import { cx } from "./ui";
 
+const COLOR = Object.fromEntries(SECTIONS.map((s) => [s.href, s]));
 const NAV = [
   { href: "/home", label: "Home", icon: House },
   { href: "/overview", label: "Overview", icon: LayoutGrid },
@@ -31,28 +33,30 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
         <Link href="/home" onClick={onNavigate} className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[12px] font-semibold text-white">A</span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-coral text-[12px] font-semibold text-white">A</span>
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </Link>
       </div>
       <nav className="flex-1 space-y-0.5 px-2 py-2" aria-label="Main">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = path.startsWith(href);
+          const sec = COLOR[href];
           return (
             <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
+              style={active ? { background: sec.soft } : undefined}
               className={cx("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",
-                active ? "bg-subtle font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
-              <Icon size={15} strokeWidth={1.8} />
+                active ? "font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
+              <Icon size={15} strokeWidth={2} style={{ color: sec.color }} />
               <span className="flex-1">{label}</span>
             </Link>
           );
         })}
       </nav>
       {supabaseConfigured && !user && (
-        <Link href="/login" onClick={onNavigate} className="mx-2 mt-2 flex h-8 items-center justify-center rounded-md bg-ink text-[13px] font-medium text-white hover:bg-black">Sign in to save online</Link>
+        <Link href="/login" onClick={onNavigate} className="mx-2 mt-2 flex h-8 items-center justify-center rounded-md bg-accent text-[13px] font-medium text-white hover:bg-accent-ink">Sign in to save online</Link>
       )}
       <Link href="/settings" onClick={onNavigate} className="m-2 flex items-center gap-2.5 rounded-md border border-line bg-surface p-2 hover:bg-subtle/60">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent-ink">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-coral-soft text-[12px] font-semibold text-coral">
           {name.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0">
@@ -79,7 +83,7 @@ function LoadingScreen({ error }: { error: string }) {
           {error || "This is taking longer than expected. Your browser may be blocking local storage (private mode or a restricted frame)."}
         </p>
         <div className="flex gap-2">
-          <button onClick={() => { setSlow(false); reload(); }} className="h-8 rounded-md bg-ink px-3 text-[13px] font-medium text-white">Try again</button>
+          <button onClick={() => { setSlow(false); reload(); }} className="h-8 rounded-md bg-accent px-3 text-[13px] font-medium text-white">Try again</button>
           <button
             onClick={() => { try { localStorage.removeItem("apply.v1"); } catch { /* storage blocked */ } resetAll(); reload(); }}
             className="h-8 rounded-md border border-line bg-surface px-3 text-[13px]"
@@ -116,7 +120,7 @@ function MigrateModal() {
         </p>
         {msg && <p role="alert" className="mt-2 text-[12px] text-danger">{msg}</p>}
         <div className="mt-4 flex flex-col gap-2">
-          <button disabled={busy} onClick={() => go("upload_remove")} className="h-9 rounded-md bg-ink px-3 text-[13px] font-medium text-white disabled:opacity-50">{busy ? "Uploading" : "Upload and remove from this device"}</button>
+          <button disabled={busy} onClick={() => go("upload_remove")} className="h-9 rounded-md bg-accent px-3 text-[13px] font-medium text-white disabled:opacity-50">{busy ? "Uploading" : "Upload and remove from this device"}</button>
           <button disabled={busy} onClick={() => go("upload_keep")} className="h-9 rounded-md border border-line bg-surface px-3 text-[13px] disabled:opacity-50">Upload and keep a copy here</button>
           <button disabled={busy} onClick={() => go("fresh")} className="h-9 rounded-md px-3 text-[13px] text-muted hover:bg-subtle disabled:opacity-50">Start fresh in my account (this device's copy stays untouched)</button>
         </div>

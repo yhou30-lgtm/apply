@@ -28,10 +28,10 @@ export default function Overview() {
   const recent = activity.slice(0, 6);
 
   const stats = [
-    { label: "Universities", value: universities.length, note: universities.filter((u) => u.priority === "high").length + " high priority" },
-    { label: "Submitted", value: universities.filter((u) => SUBMITTED.includes(u.status)).length, note: "of " + universities.length },
-    { label: "Tasks remaining", value: openTasks.length, note: openTasks.filter((t) => t.dueDate && daysUntil(t.dueDate) < 0).length + " overdue" },
-    { label: "Deadlines, next 7 days", value: nextWeek, note: calendarItems.filter((c) => !c.completed && daysUntil(c.date) < 0).length + " overdue" },
+    { label: "Universities", color: "#2F5BC2", value: universities.length, note: universities.filter((u) => u.priority === "high").length + " high priority" },
+    { label: "Submitted", color: "#0F766E", value: universities.filter((u) => SUBMITTED.includes(u.status)).length, note: "of " + universities.length },
+    { label: "Tasks remaining", color: "#0A7EA4", value: openTasks.length, note: openTasks.filter((t) => t.dueDate && daysUntil(t.dueDate) < 0).length + " overdue" },
+    { label: "Deadlines, next 7 days", color: "#B7791F", value: nextWeek, note: calendarItems.filter((c) => !c.completed && daysUntil(c.date) < 0).length + " overdue" },
   ];
 
   const first = profile.name ? `, ${profile.name.split(" ")[0]}` : "";
@@ -69,7 +69,7 @@ export default function Overview() {
         {stats.map((s, i) => (
           <div key={s.label} className={cx("px-4 py-3.5", i >= 2 && "max-lg:border-t max-lg:border-line")}>
             <p className="text-[12px] text-muted">{s.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{s.value}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight" style={{ color: s.color }}>{s.value}</p>
             <p className="mt-0.5 text-[11px] text-faint">{s.note}</p>
           </div>
         ))}

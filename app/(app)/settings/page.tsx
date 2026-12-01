@@ -93,7 +93,7 @@ export default function Settings() {
               <>
                 <p className="text-muted">Create an account to keep your workspace and files online and open them on any device.</p>
                 <div className="flex gap-2">
-                  <Link href="/signup" className="inline-flex h-8 items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white">Create account</Link>
+                  <Link href="/signup" className="inline-flex h-8 items-center rounded-md bg-accent px-3 text-[13px] font-medium text-white">Create account</Link>
                   <Link href="/login" className="inline-flex h-8 items-center rounded-md border border-line bg-surface px-3 text-[13px]">Sign in</Link>
                 </div>
               </>

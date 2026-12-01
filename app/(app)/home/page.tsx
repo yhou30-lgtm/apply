@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Award, CalendarDays, Columns3, FolderOpen, GraduationCap, LayoutGrid, ListChecks } from "lucide-react";
+import { SECTIONS } from "@/lib/sections";
 import { useStore, uniName } from "@/lib/store";
 import { daysUntil, fmtDate } from "@/lib/dates";
 import { Card, Countdown } from "@/components/ui";
@@ -10,14 +11,15 @@ import { QuoteCycler } from "@/components/QuoteCycler";
 const PRIO = { high: 0, medium: 1, low: 2 } as const;
 
 const LINKS = [
-  ["/overview", "Overview", "Progress, deadlines and priorities in one view"],
-  ["/universities", "My Universities", "Your list and each university's workspace"],
-  ["/tasks", "Tasks & Checklist", "What to do, by category and due date"],
-  ["/calendar", "Deadline Calendar", "Every deadline in month or list view"],
-  ["/requirements", "Requirements", "Compare what universities ask for"],
-  ["/documents", "Documents", "Essays, transcripts and score reports"],
-  ["/offers", "Offers & Decisions", "Results, conditions and your final choice"],
+  ["/overview", "Overview", "Progress, deadlines and priorities in one view", LayoutGrid],
+  ["/universities", "My Universities", "Your list and each university's workspace", GraduationCap],
+  ["/tasks", "Tasks & Checklist", "What to do, by category and due date", ListChecks],
+  ["/calendar", "Deadline Calendar", "Every deadline in month or list view", CalendarDays],
+  ["/requirements", "Requirements", "Compare what universities ask for", Columns3],
+  ["/documents", "Documents", "Essays, transcripts and score reports", FolderOpen],
+  ["/offers", "Offers & Decisions", "Results, conditions and your final choice", Award],
 ] as const;
+const sec = (href: string) => SECTIONS.find((s) => s.href === href)!;
 
 export default function Home() {
   const { data, calendarItems } = useStore();
@@ -40,11 +42,13 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight">{greeting}{first ? `, ${first}` : ""}.</h1>
-      <div className="mt-4"><QuoteCycler /></div>
+      <div className="rounded-xl border border-coral/20 bg-coral-soft px-6 py-6 sm:px-8">
+        <h1 className="text-2xl font-semibold tracking-tight">{greeting}{first ? `, ${first}` : ""}.</h1>
+        <div className="mt-4"><QuoteCycler /></div>
+      </div>
 
       <Card className="mt-8">
-        <div className="border-b border-line px-4 py-3 text-[13px] font-semibold">Your next step</div>
+        <div className="flex items-center gap-2 border-b border-line px-4 py-3 text-[13px] font-semibold"><span className="h-2 w-2 rounded-full bg-amber" />Your next step</div>
         <div className="px-4 py-4">
           {data.universities.length === 0 ? (
             <>
@@ -71,10 +75,13 @@ export default function Home() {
 
       <h2 className="mb-2 mt-10 text-[13px] font-semibold">Go to</h2>
       <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
-        {LINKS.map(([href, label, desc]) => (
+        {LINKS.map(([href, label, desc, Icon]) => (
           <li key={href}>
             <Link href={href} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-subtle/50">
-              <span><span className="block text-[13px] font-medium">{label}</span><span className="block text-[12px] text-muted">{desc}</span></span>
+              <span className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md" style={{ background: sec(href).soft }}><Icon size={16} style={{ color: sec(href).color }} /></span>
+                <span><span className="block text-[13px] font-medium">{label}</span><span className="block text-[12px] text-muted">{desc}</span></span>
+              </span>
               <ArrowRight size={14} className="shrink-0 text-faint" />
             </Link>
           </li>

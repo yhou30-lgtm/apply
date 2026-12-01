@@ -101,7 +101,7 @@ export function CalendarView({ universityId }: { universityId?: string }) {
                   className={cx("min-h-[64px] border-b border-r border-line p-1 text-left align-top transition-colors hover:bg-subtle/60 sm:min-h-[84px] sm:p-1.5",
                     !inMonth && "bg-canvas/60", selected === iso && "bg-accent-soft/60", (i + 1) % 7 === 0 && "border-r-0")}>
                   <span className={cx("inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] tabular-nums",
-                    isToday ? "bg-ink text-white" : inMonth ? "text-ink" : "text-faint")}>{d.getDate()}</span>
+                    isToday ? "bg-coral text-white" : inMonth ? "text-ink" : "text-faint")}>{d.getDate()}</span>
                   <span className="mt-0.5 hidden space-y-0.5 sm:block">
                     {list.slice(0, 2).map((c) => (
                       <span key={c.id} className={cx("block truncate rounded px-1 py-0.5 text-[10.5px] leading-tight", urgencyBg[urgency(c.date, c.completed)])}>{c.title}</span>

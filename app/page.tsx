@@ -11,6 +11,10 @@ const FEATURES = [
   { t: "Offers & Decisions", d: "Record decisions, conditions, required grades and response deadlines, compare offers side by side, and mark your final choice. UCAS Firm and Insurance choices are optional." },
   { t: "Overview", d: "Applications submitted, tasks remaining, the next deadlines with day counts, today's priorities you can tick off, progress per university, and recent activity." },
 ];
+const TONE: Record<string, string> = {
+  "My Universities": "#2F5BC2", "Deadline Calendar": "#B7791F", "Tasks & Checklist": "#0A7EA4",
+  "Requirements matrix": "#7A4FD0", "Document vault": "#C2418E", "Offers & Decisions": "#6A8F1E", Overview: "#0F766E",
+};
 const STATUSES = ["Researching", "Preparing", "Ready to submit", "Submitted", "Interview", "Offer received", "Rejected", "Withdrawn"];
 const SAMPLE = [
   ["Example University A", "Economics", "UCAS", "Preparing", "38 days left"],
@@ -24,15 +28,15 @@ export default function Landing() {
     <div className="min-h-screen bg-canvas">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
         <span className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[12px] font-semibold text-white">A</span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-coral text-[12px] font-semibold text-white">A</span>
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </span>
-        <Link href="/home" className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Open the app</Link>
+        <Link href="/home" className="rounded-md bg-accent px-3 py-1.5 text-[13px] font-medium text-white hover:bg-accent-ink">Open the app</Link>
       </header>
 
       <main className="mx-auto max-w-5xl px-5">
         <section className="py-14 sm:py-20">
-          <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">One place to manage your whole university application.</h1>
+          <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">One place to manage your <span className="text-coral">whole university application</span>.</h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">
             APPLY is a workspace for students at international schools in China applying to the UK, US, Hong Kong, Singapore, Canada and elsewhere. It replaces the spreadsheets, notes and browser tabs with one tracker for universities, deadlines and tasks.
           </p>
@@ -41,7 +45,7 @@ export default function Landing() {
         </section>
 
         <section className="pb-12" aria-label="A note for applicants">
-          <div className="max-w-2xl border-l-2 border-ink pl-5">
+          <div className="max-w-2xl rounded-r-xl border-l-4 border-coral bg-coral-soft py-5 pl-6 pr-6">
             <p className="text-[16px] leading-relaxed text-ink">Applying to university is a long process, and nobody finishes it in one sitting. You do not have to do it all today. You only have to do the next small thing.</p>
             <p className="mt-3 text-[14px] leading-relaxed text-muted">Plenty of students feel behind at some point, and most are not. APPLY keeps the deadlines, drafts and decisions in one place, so you can stop holding all of it in your head.</p>
           </div>
@@ -49,9 +53,12 @@ export default function Landing() {
 
         <section className="grid gap-4 pb-12 sm:grid-cols-2" aria-label="Features">
           {FEATURES.map((f) => (
-            <div key={f.t} className="rounded-lg border border-line bg-surface p-5 shadow-card">
+            <div key={f.t} className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+              <span aria-hidden className="block h-1" style={{ background: TONE[f.t] ?? "#0F766E" }} />
+              <div className="p-5">
               <h2 className="text-[14px] font-semibold">{f.t}</h2>
               <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{f.d}</p>
+              </div>
             </div>
           ))}
         </section>

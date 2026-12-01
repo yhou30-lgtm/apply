@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase";
 
-const primary = "rounded-md bg-ink px-4 py-2 text-[13px] font-medium text-white hover:bg-black";
+const primary = "rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-white hover:bg-accent-ink";
 const secondary = "rounded-md border border-line bg-surface px-4 py-2 text-[13px] font-medium hover:bg-subtle";
 
 export function HomeButtons() {

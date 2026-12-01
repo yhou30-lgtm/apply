@@ -75,7 +75,7 @@ export function RequirementsMatrix({ universityId }: { universityId?: string }) 
               const on = shown === null || shown.includes(u.id);
               return (
                 <button key={u.id} onClick={() => toggleCol(u.id)} aria-pressed={on}
-                  className={cx("rounded-md border px-2 py-1 text-[12px] transition-colors", on ? "border-ink bg-ink text-white" : "border-line bg-surface text-muted hover:text-ink")}>
+                  className={cx("rounded-md border px-2 py-1 text-[12px] transition-colors", on ? "border-accent bg-accent text-white" : "border-line bg-surface text-muted hover:text-ink")}>
                   {u.name}
                 </button>
               );

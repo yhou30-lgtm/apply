@@ -2,7 +2,9 @@
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Check, X } from "lucide-react";
 import type { Priority, Status } from "@/lib/types";
+import { usePathname } from "next/navigation";
 import { PRIORITY_LABEL, STATUS_LABEL } from "@/lib/types";
+import { sectionFor } from "@/lib/sections";
 import { countdown, urgency, type Urgency } from "@/lib/dates";
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
@@ -10,7 +12,7 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 const btnBase =
   "inline-flex items-center justify-center gap-1.5 rounded-md text-[13px] font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent/40";
 const btnVariant = {
-  primary: "bg-ink text-white hover:bg-black px-3 h-8",
+  primary: "bg-accent text-white hover:bg-accent-ink px-3 h-8",
   secondary: "bg-surface border border-line text-ink hover:bg-subtle px-3 h-8",
   ghost: "text-muted hover:bg-subtle hover:text-ink px-2 h-8",
   danger: "bg-surface border border-line text-danger hover:bg-danger-soft px-3 h-8",
@@ -55,9 +57,11 @@ export function SectionHeader({ title, action, count }: { title: string; action?
   );
 }
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  const sec = sectionFor(usePathname());
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
+        {sec && <span aria-hidden className="mb-2 block h-1 w-9 rounded-full" style={{ background: sec.color }} />}
         <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
         {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
       </div>
