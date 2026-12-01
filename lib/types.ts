@@ -15,7 +15,6 @@ export interface Profile {
   curriculum: string;
   countries: string[];
   entryYear: string;
-  majors: string;
   onboarded: boolean;
 }
 

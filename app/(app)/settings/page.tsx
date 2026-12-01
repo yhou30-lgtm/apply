@@ -48,7 +48,6 @@ export default function Settings() {
               </Select>
             </Field>
             <Field label="Entry year"><Input value={p.entryYear} onChange={(e) => saveProfile({ entryYear: e.target.value })} placeholder="2027" /></Field>
-            <Field label="Intended major"><Input value={p.majors} onChange={(e) => saveProfile({ majors: e.target.value })} /></Field>
             <div className="sm:col-span-2">
               <span className="mb-1 block text-[12px] font-medium text-muted">Application countries</span>
               <div className="flex flex-wrap gap-3 text-[13px]">

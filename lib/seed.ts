@@ -2,7 +2,7 @@ import type { AppData, Deadline, Doc, Offer, Profile, ReqCell, ReqRow, Task, Uni
 import { addDays, today } from "./dates";
 
 export const emptyProfile: Profile = {
-  name: "", curriculum: "", countries: [], entryYear: "", majors: "", onboarded: false,
+  name: "", curriculum: "", countries: [], entryYear: "", onboarded: false,
 };
 
 export const defaultRows = (): ReqRow[] =>

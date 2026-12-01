@@ -233,7 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const d = stripDemo(d0);
         const country = p.countries?.length === 1 ? p.countries[0] : "";
         const unis: University[] = names.map((name) => ({
-          id: uid(), name, country, course: p.majors ?? "", platform: "", deadline: "",
+          id: uid(), name, country, course: "", platform: "", deadline: "",
           status: "researching", priority: "medium", notes: "", createdAt: nowISO(),
         }));
         const tasks = unis.flatMap(starterTasks);

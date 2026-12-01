@@ -6,7 +6,7 @@ import { COUNTRIES, CURRICULA } from "@/lib/types";
 import { Button, Field, Input, Textarea, cx } from "@/components/ui";
 
 const YEARS = ["2027", "2028", "2029", "2030"];
-const STEPS = ["About you", "Countries", "Entry year", "Interests", "Universities"];
+const STEPS = ["About you", "Countries", "Entry year", "Universities"];
 
 export default function Onboarding() {
   const { ready, data, saveProfile, completeOnboarding } = useStore();
@@ -16,7 +16,6 @@ export default function Onboarding() {
   const [curriculum, setCurriculum] = useState("");
   const [countries, setCountries] = useState<string[]>([]);
   const [entryYear, setEntryYear] = useState("");
-  const [majors, setMajors] = useState("");
   const [targets, setTargets] = useState("");
   const [demo, setDemo] = useState(false);
 
@@ -26,7 +25,7 @@ export default function Onboarding() {
   const skip = () => { saveProfile({ onboarded: true }); router.replace("/home"); };
   const finish = () => {
     const names = targets.split("\n").map((s) => s.trim()).filter(Boolean);
-    completeOnboarding({ name: name.trim(), curriculum, countries, entryYear, majors: majors.trim() }, names, demo);
+    completeOnboarding({ name: name.trim(), curriculum, countries, entryYear }, names, demo);
     router.replace("/home");
   };
 
@@ -68,12 +67,6 @@ export default function Onboarding() {
           </div>
         )}
         {step === 3 && (
-          <div className="space-y-4">
-            <h1 className="text-lg font-semibold tracking-tight">What do you want to study?</h1>
-            <Field label="Intended major or interests"><Input autoFocus value={majors} onChange={(e) => setMajors(e.target.value)} placeholder="e.g. Economics, Computer Science" /></Field>
-          </div>
-        )}
-        {step === 4 && (
           <div className="space-y-4">
             <h1 className="text-lg font-semibold tracking-tight">Target universities</h1>
             <Field label="One per line" hint="Each one gets a workspace with a few starter tasks. You add deadlines and requirements yourself from the official site.">
