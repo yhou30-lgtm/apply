@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { LogoMark } from "@/components/Logo";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { COUNTRIES, CURRICULA } from "@/lib/types";
@@ -35,7 +36,7 @@ export default function Onboarding() {
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-5 py-10">
       <div className="mb-8 flex items-center justify-between">
-        <span className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-coral text-[12px] font-semibold text-white">A</span><span className="text-[14px] font-semibold">APPLY</span></span>
+        <span className="flex items-center gap-2"><LogoMark size={24} /><span className="text-[14px] font-semibold">APPLY</span></span>
         <button onClick={skip} className="text-[12px] text-muted underline-offset-2 hover:underline">Skip setup</button>
       </div>
       <div className="mb-6 flex gap-1.5" aria-label={`Step ${step + 1} of ${STEPS.length}`}>

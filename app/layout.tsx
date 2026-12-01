@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SAVED_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `document.documentElement.dataset.js="1"` }} />
       </head>
       <body className="font-sans">
         <StoreProvider>{children}</StoreProvider>

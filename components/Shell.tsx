@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -33,7 +34,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
         <Link href="/home" onClick={onNavigate} className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-coral text-[12px] font-semibold text-white">A</span>
+          <LogoMark size={24} />
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </Link>
       </div>

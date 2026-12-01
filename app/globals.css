@@ -12,3 +12,37 @@ body {
 input[type="date"] { min-height: 2rem; }
 select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='m1 1 4 4 4-4' stroke='%239A988F' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.6rem center; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Landing page motion. Content stays visible without JavaScript (data-js is set by a script in the head). */
+html[data-js] .reveal:not(.in) { opacity: 0; transform: translateY(28px); }
+.reveal { transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+.hero-bg {
+  background:
+    radial-gradient(60% 80% at 12% 0%, rgba(20, 184, 166, 0.35), transparent 60%),
+    radial-gradient(50% 70% at 95% 20%, rgba(217, 87, 59, 0.28), transparent 60%),
+    #0A1F1D;
+}
+.blob { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: 0.55; pointer-events: none; animation: drift 14s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(40px, 30px) scale(1.15); } }
+.float-slow { animation: floaty 6s ease-in-out infinite; }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.grad-text { background: linear-gradient(90deg, #5EEAD4, #FF8A6B 60%, #FBBF24); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: shimmer 6s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.lift { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(28, 27, 25, 0.12); }
+.marquee { display: flex; width: max-content; animation: scroll-x 40s linear infinite; }
+@keyframes scroll-x { to { transform: translateX(-50%); } }
+.logo-draw .logo-arch { stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw 1s 0.2s ease-out forwards; }
+.logo-draw .logo-check { stroke-dasharray: 14; stroke-dashoffset: 14; animation: draw 0.6s 1s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-js] .reveal:not(.in) { opacity: 1; transform: none; }
+  .blob, .float-slow, .grad-text, .marquee, .logo-draw .logo-arch, .logo-draw .logo-check { animation: none !important; stroke-dashoffset: 0 !important; }
+  .lift:hover { transform: none; }
+}
+.hero-cta a { border-radius: 9999px; padding: 0.625rem 1.25rem; }
+.hero-cta a:first-child { position: relative; z-index: 0; }
+.hero-cta a:first-child::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; background: linear-gradient(90deg, #14B8A6, #FF8A6B); filter: blur(10px); opacity: 0.45; z-index: -1; transition: opacity 0.3s; }
+.hero-cta a:first-child:hover::after { opacity: 0.8; }
+.hero-cta a:not(:first-child) { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.25); color: #fff; backdrop-filter: blur(6px); }
+.hero-cta a:not(:first-child):hover { background: rgba(255,255,255,0.2); }

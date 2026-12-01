@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
@@ -20,7 +21,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
   const shell = (children: React.ReactNode) => (
     <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-5">
       <Link href="/" className="mb-6 flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-coral text-[12px] font-semibold text-white">A</span>
+        <LogoMark size={24} />
         <span className="text-[14px] font-semibold">APPLY</span>
       </Link>
       {children}
