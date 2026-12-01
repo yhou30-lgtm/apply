@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { useStore, uniName } from "@/lib/store";
 import { daysUntil, fmtDate } from "@/lib/dates";
 import { Card, Countdown } from "@/components/ui";
-import { ENCOURAGEMENTS } from "@/lib/encouragement";
+import { QuoteCycler } from "@/components/QuoteCycler";
 
 const PRIO = { high: 0, medium: 1, low: 2 } as const;
 
@@ -21,12 +21,8 @@ const LINKS = [
 
 export default function Home() {
   const { data, calendarItems } = useStore();
-  // Same message for the server HTML, then a different one each day once the page is in the browser.
-  const [msg, setMsg] = useState(ENCOURAGEMENTS[0]);
   const [hour, setHour] = useState<number | null>(null);
   useEffect(() => {
-    const day = Math.floor(Date.now() / 86400000);
-    setMsg(ENCOURAGEMENTS[day % ENCOURAGEMENTS.length]);
     setHour(new Date().getHours());
   }, []);
 
@@ -45,7 +41,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-semibold tracking-tight">{greeting}{first ? `, ${first}` : ""}.</h1>
-      <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{msg}</p>
+      <div className="mt-4"><QuoteCycler /></div>
 
       <Card className="mt-8">
         <div className="border-b border-line px-4 py-3 text-[13px] font-semibold">Your next step</div>
