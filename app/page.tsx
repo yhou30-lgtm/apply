@@ -25,12 +25,6 @@ const ICON = {
   "Requirements matrix": Columns3, "Document vault": FolderOpen, "Offers & Decisions": Award, Overview: LayoutGrid,
 } as const;
 const STATUSES = ["Researching", "Preparing", "Ready to submit", "Submitted", "Interview", "Offer received", "Rejected", "Withdrawn"];
-const SAMPLE = [
-  ["Example University A", "Economics", "UCAS", "Preparing", "38 days left"],
-  ["Example University B", "Business and Finance", "Common App", "Preparing", "24 days left"],
-  ["Example University C", "Economics and Finance", "University portal", "Ready to submit", "9 days left"],
-  ["Example University D", "Business Analytics", "University portal", "Submitted", "Done"],
-];
 
 export default function Landing() {
   return (
@@ -107,26 +101,6 @@ export default function Landing() {
               );
             })}
           </div>
-        </section>
-
-        <section className="pb-14" aria-label="Sample">
-          <Reveal>
-            <h2 className="mb-1 text-[16px] font-semibold">What the university list looks like</h2>
-            <p className="mb-3 text-[12px] text-faint">Illustrative sample with made-up universities and dates. Not real admissions information.</p>
-          </Reveal>
-          <Reveal delay={100}>
-            <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
-              <table className="w-full min-w-[560px] text-left text-[13px]">
-                <thead><tr className="border-b border-line text-[11px] uppercase tracking-wide text-faint">
-                  <th className="px-4 py-2.5 font-medium">University</th><th className="px-2 py-2.5 font-medium">Course</th><th className="px-2 py-2.5 font-medium">Platform</th><th className="px-2 py-2.5 font-medium">Status</th><th className="px-2 py-2.5 font-medium">Deadline</th>
-                </tr></thead>
-                <tbody className="divide-y divide-line">
-                  {SAMPLE.map((r) => (<tr key={r[0]} className="transition-colors hover:bg-accent-soft/50"><td className="px-4 py-2.5 font-medium">{r[0]}</td><td className="px-2 py-2.5 text-muted">{r[1]}</td><td className="px-2 py-2.5 text-muted">{r[2]}</td><td className="px-2 py-2.5">{r[3]}</td><td className="px-2 py-2.5 text-muted">{r[4]}</td></tr>))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-[12px] text-muted">Statuses: {STATUSES.join(", ")}.</p>
-          </Reveal>
         </section>
 
         <section className="pb-16" aria-label="Status">
