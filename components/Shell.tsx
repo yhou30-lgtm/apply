@@ -61,6 +61,39 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function LoadingScreen({ error }: { error: string }) {
+  const { reload, resetAll } = useStore();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(t);
+  }, []);
+  if (error || slow) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center" role="alert">
+        <p className="text-[14px] font-medium">Your workspace did not load.</p>
+        <p className="max-w-sm text-[13px] text-muted">
+          {error || "This is taking longer than expected. Your browser may be blocking local storage (private mode or a restricted frame)."}
+        </p>
+        <div className="flex gap-2">
+          <button onClick={() => { setSlow(false); reload(); }} className="h-8 rounded-md bg-ink px-3 text-[13px] font-medium text-white">Try again</button>
+          <button
+            onClick={() => { try { localStorage.removeItem("apply.v1"); } catch { /* storage blocked */ } resetAll(); reload(); }}
+            className="h-8 rounded-md border border-line bg-surface px-3 text-[13px]"
+          >Reset local data</button>
+          <Link href="/" className="inline-flex h-8 items-center rounded-md border border-line bg-surface px-3 text-[13px]">Home</Link>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-2 px-6 text-center text-[13px] text-muted" role="status">
+      <span>Loading your workspace</span>
+      <noscript>APPLY is a browser app and needs JavaScript. The home page explains what it does.</noscript>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { ready, data, error, hasDemo, clearDemo } = useStore();
   const router = useRouter();
@@ -86,11 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [ready, authed, data.profile.onboarded, router]);
 
   if (!ready || !authed || !data.profile.onboarded) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-[13px] text-muted" role="status">
-        {error || "Loading your workspace"}
-      </div>
-    );
+    return <LoadingScreen error={error} />;
   }
 
   return (
