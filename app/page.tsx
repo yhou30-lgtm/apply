@@ -4,6 +4,9 @@ const FEATURES = [
   { t: "My Universities", d: "One list for every university you apply to: country, course, platform (UCAS, Common App, university portals), deadline, status, priority and notes. Search, filter and sort. Each university has its own workspace with tasks, deadlines, notes and history." },
   { t: "Deadline Calendar", d: "Month, list and upcoming views. Deadlines are grouped as application, essay, test, recommendation, interview, scholarship or custom, and colored by urgency: red for overdue or within 3 days, orange within 14 days, green when done." },
   { t: "Tasks & Checklist", d: "Tasks by category (research, essays, academic documents, tests, recommendations, interviews, submission), with due date, priority and status. Switch between list and Kanban. Filter by university, category, priority and status." },
+  { t: "Requirements matrix", d: "Compare what each university asks for side by side. Rows start empty (academic requirements, subjects, predicted grades, IELTS/TOEFL, SAT/ACT, essays, letters, interviews, entrance exams). You fill each cell, add an official source link and tick it off. You can add custom rows." },
+  { t: "Document vault", d: "Track every application document by category and status, link it to the universities that require it, keep numbered versions and attach files. Files stay in your browser." },
+  { t: "Offers & Decisions", d: "Record decisions, conditions, required grades and response deadlines, compare offers side by side, and mark your final choice. UCAS Firm and Insurance choices are optional." },
   { t: "Overview", d: "Applications submitted, tasks remaining, the next deadlines with day counts, today's priorities you can tick off, progress per university, and recent activity." },
 ];
 const STATUSES = ["Researching", "Preparing", "Ready to submit", "Submitted", "Interview", "Offer received", "Rejected", "Withdrawn"];
@@ -66,10 +69,10 @@ export default function Landing() {
         <section className="pb-16" aria-label="Status">
           <h2 className="mb-2 text-[14px] font-semibold">What is built and what is not</h2>
           <ul className="space-y-1.5 text-[13px] text-muted">
-            <li>Built: onboarding, overview, universities and workspaces, tasks, deadline calendar, settings with backup and restore.</li>
-            <li>Planned: requirements comparison matrix, document vault, offers and decisions tracker. Their pages exist but are marked as coming soon.</li>
+            <li>Built: onboarding, overview, universities and workspaces, tasks, deadline calendar, requirements comparison matrix, document vault, offers and decisions, settings with backup and restore.</li>
+            <li>Planned: a dependency map, a smart timeline and an AI assistant. None of these exist yet.</li>
             <li>APPLY does not supply admission requirements or deadlines. You enter them from each university's official site, so nothing in the app can be out of date because of APPLY.</li>
-            <li>Data is saved in your browser only for now. Use Settings to export a backup.</li>
+            <li>Data is saved in your browser only for now. Uploaded files stay in this browser and are not part of the backup. Use Settings to export a backup.</li>
           </ul>
         </section>
       </main>

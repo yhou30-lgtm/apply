@@ -64,6 +64,37 @@ export interface Activity {
   kind: "task" | "university" | "status" | "deadline";
 }
 
+export interface ReqRow { id: string; label: string; custom?: boolean }
+export interface ReqCell {
+  id: string; rowId: string; universityId: string;
+  value: string; note: string; source: string; done: boolean; demo?: boolean;
+}
+
+export type DocCategory =
+  | "personal_statement" | "supplemental" | "transcript" | "predicted" | "language"
+  | "sat_act" | "recommendation" | "cv" | "certificate" | "other";
+export type DocStatus = "not_started" | "drafting" | "ready" | "submitted";
+export interface DocVersion {
+  id: string; label: string; at: string; note: string;
+  fileId?: string; fileName?: string; size?: number;
+}
+export interface Doc {
+  id: string; title: string; category: DocCategory; status: DocStatus;
+  description: string; notes: string;
+  universityIds: string[]; // universities that require this document
+  versions: DocVersion[]; createdAt: string; demo?: boolean;
+}
+
+export type DecisionStatus =
+  | "awaiting" | "interview" | "conditional" | "unconditional"
+  | "rejected" | "waitlisted" | "withdrawn";
+export type Choice = "" | "firm" | "insurance" | "final";
+export interface Offer {
+  id: string; universityId: string; course: string; decisionDate: string;
+  status: DecisionStatus; offerType: string; conditions: string; requiredGrades: string;
+  responseDeadline: string; notes: string; choice: Choice; demo?: boolean;
+}
+
 export interface AppData {
   version: 1;
   profile: Profile;
@@ -71,6 +102,10 @@ export interface AppData {
   tasks: Task[];
   deadlines: Deadline[];
   activity: Activity[];
+  requirementRows: ReqRow[];
+  requirementCells: ReqCell[];
+  documents: Doc[];
+  offers: Offer[];
 }
 
 /** One row on the calendar. University application deadlines are derived, not stored twice. */
@@ -108,6 +143,21 @@ export const DEADLINE_CATEGORY_LABEL: Record<DeadlineCategory, string> = {
   recommendation: "Recommendation letter", interview: "Interview",
   scholarship: "Scholarship", other: "Other",
 };
+export const DOC_CATEGORY_LABEL: Record<DocCategory, string> = {
+  personal_statement: "Personal statement", supplemental: "Supplemental essays",
+  transcript: "Academic transcripts", predicted: "Predicted grades",
+  language: "IELTS / TOEFL results", sat_act: "SAT / ACT results",
+  recommendation: "Recommendation letters", cv: "CV / Resume",
+  certificate: "Certificates", other: "Other supporting documents",
+};
+export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
+  not_started: "Not started", drafting: "Drafting", ready: "Ready", submitted: "Submitted",
+};
+export const DECISION_LABEL: Record<DecisionStatus, string> = {
+  awaiting: "Awaiting decision", interview: "Interview invitation", conditional: "Conditional offer",
+  unconditional: "Unconditional offer", rejected: "Rejected", waitlisted: "Waitlisted", withdrawn: "Withdrawn",
+};
+export const CHOICE_LABEL: Record<Choice, string> = { "": "No choice yet", firm: "Firm choice", insurance: "Insurance choice", final: "Final choice" };
 export const PLATFORMS = ["UCAS", "Common App", "Coalition / Scoir", "University portal", "OUAC / Provincial portal", "Other"];
 export const COUNTRIES = ["United Kingdom", "United States", "Hong Kong", "Singapore", "Canada", "Australia", "Other"];
 export const CURRICULA = ["A-Level", "IB", "AP", "Other"];

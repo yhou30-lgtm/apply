@@ -67,7 +67,7 @@ export default function Settings() {
           <SectionHeader title="Data" />
           <div className="space-y-4 p-4 text-[13px]">
             <p className="text-muted">
-              {supabaseConfigured ? "Your data is stored in your Supabase account." : "Accounts are off. Your data is stored in this browser only. Export a backup before clearing browser data."}
+              {supabaseConfigured ? "Your data is stored in your Supabase account." : "Accounts are off. Your data is stored in this browser only. Export a backup before clearing browser data. Uploaded document files are kept in this browser only and are not in the backup."}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={exportJson}>Export backup</Button>

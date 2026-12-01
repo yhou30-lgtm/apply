@@ -1,5 +1,12 @@
-import { ComingSoon } from "@/components/ComingSoon";
+"use client";
+import { PageHeader } from "@/components/ui";
+import { DocumentsView } from "@/components/DocumentsView";
 
 export default function Page() {
-  return <ComingSoon title="Documents" subtitle="Every application document in one vault." body="Upload and organize essays, transcripts, score reports and recommendation letters, track essay versions, and see which universities need each one." />;
+  return (
+    <>
+      <PageHeader title="Documents" subtitle="Every application document, its status and versions, in one place." />
+      <DocumentsView />
+    </>
+  );
 }

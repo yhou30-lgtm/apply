@@ -13,10 +13,10 @@ const NAV = [
   { href: "/overview", label: "Overview", icon: LayoutGrid },
   { href: "/universities", label: "My Universities", icon: GraduationCap },
   { href: "/calendar", label: "Deadline Calendar", icon: CalendarDays },
-  { href: "/requirements", label: "Requirements", icon: Columns3, soon: true },
-  { href: "/documents", label: "Documents", icon: FolderOpen, soon: true },
+  { href: "/requirements", label: "Requirements", icon: Columns3 },
+  { href: "/documents", label: "Documents", icon: FolderOpen },
   { href: "/tasks", label: "Tasks & Checklist", icon: ListChecks },
-  { href: "/offers", label: "Offers & Decisions", icon: Award, soon: true },
+  { href: "/offers", label: "Offers & Decisions", icon: Award },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -35,7 +35,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </Link>
       </div>
       <nav className="flex-1 space-y-0.5 px-2 py-2" aria-label="Main">
-        {NAV.map(({ href, label, icon: Icon, soon }) => {
+        {NAV.map(({ href, label, icon: Icon }) => {
           const active = path.startsWith(href);
           return (
             <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
@@ -43,7 +43,6 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 active ? "bg-subtle font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
               <Icon size={15} strokeWidth={1.8} />
               <span className="flex-1">{label}</span>
-              {soon && <span className="rounded bg-subtle px-1 text-[10px] text-faint">Soon</span>}
             </Link>
           );
         })}

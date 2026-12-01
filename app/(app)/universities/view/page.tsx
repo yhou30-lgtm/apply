@@ -11,6 +11,8 @@ import { Button, Card, Countdown, Empty, PriorityTag, Progress, Select, StatusBa
 import { ConfirmDelete, UniversityForm } from "@/components/forms";
 import { TaskBoard } from "@/components/TaskBoard";
 import { CalendarView } from "@/components/CalendarView";
+import { RequirementsMatrix } from "@/components/RequirementsMatrix";
+import { DocumentsView } from "@/components/DocumentsView";
 
 const TABS = ["Overview", "Requirements", "Tasks", "Documents", "Deadlines", "Notes", "History"] as const;
 type Tab = (typeof TABS)[number];
@@ -89,13 +91,9 @@ function Workspace() {
           </Card>
         </div>
       )}
-      {tab === "Requirements" && (
-        <Card><Empty title="Requirements come in Phase 2" body="This tab will hold the requirements you enter for this university, with notes and official source links. Nothing is pre-filled, so nothing here can be wrong." /></Card>
-      )}
+      {tab === "Requirements" && <RequirementsMatrix universityId={u.id} />}
       {tab === "Tasks" && <TaskBoard universityId={u.id} />}
-      {tab === "Documents" && (
-        <Card><Empty title="Document vault comes in Phase 2" body="Essays, transcripts and score reports will be tracked here per university." /></Card>
-      )}
+      {tab === "Documents" && <DocumentsView universityId={u.id} />}
       {tab === "Deadlines" && <CalendarView universityId={u.id} />}
       {tab === "Notes" && (
         <Card className="p-4">

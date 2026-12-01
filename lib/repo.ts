@@ -1,5 +1,5 @@
 import type { AppData } from "./types";
-import { emptyData } from "./seed";
+import { defaultRows, emptyData } from "./seed";
 import { supabase, supabaseConfigured } from "./supabase";
 
 /**
@@ -24,6 +24,10 @@ function normalize(raw: unknown): AppData {
     tasks: r.tasks ?? [],
     deadlines: r.deadlines ?? [],
     activity: r.activity ?? [],
+    requirementRows: r.requirementRows ?? defaultRows(),
+    requirementCells: r.requirementCells ?? [],
+    documents: r.documents ?? [],
+    offers: r.offers ?? [],
   };
 }
 

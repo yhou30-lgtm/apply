@@ -1,9 +1,10 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
-  Activity, AppData, CalendarItem, Deadline, Profile, Status, Task, University,
+  Activity, AppData, CalendarItem, Choice, Deadline, Doc, DocVersion, Offer, Profile, ReqCell, Status, Task, University,
 } from "./types";
-import { CLOSED_STATUSES, STATUS_LABEL } from "./types";
+import { CLOSED_STATUSES, DECISION_LABEL, STATUS_LABEL } from "./types";
+import { deleteFile } from "./files";
 import { repo } from "./repo";
 import { demoContent, emptyData, freshPreview, previewData, starterTasks } from "./seed";
 import { today } from "./dates";
@@ -14,6 +15,9 @@ const nowISO = () => new Date().toISOString();
 type NewUni = Omit<University, "id" | "createdAt" | "demo">;
 type NewTask = Omit<Task, "id" | "completedAt" | "demo">;
 type NewDeadline = Omit<Deadline, "id" | "demo">;
+type NewDoc = Omit<Doc, "id" | "createdAt" | "demo" | "versions">;
+type NewVersion = Omit<DocVersion, "id" | "at">;
+type NewOffer = Omit<Offer, "id" | "demo">;
 
 interface Store {
   data: AppData;
@@ -37,6 +41,19 @@ interface Store {
   completeOnboarding(p: Partial<Profile>, universityNames: string[], withDemo: boolean): void;
   loadDemo(): void;
   clearDemo(): void;
+  upsertCell(rowId: string, universityId: string, patch: Partial<Pick<ReqCell, "value" | "note" | "source" | "done">>): void;
+  addReqRow(label: string): void;
+  renameReqRow(id: string, label: string): void;
+  deleteReqRow(id: string): void;
+  addDoc(d: NewDoc): string;
+  updateDoc(id: string, patch: Partial<NewDoc>): void;
+  deleteDoc(id: string): void;
+  addVersion(docId: string, v: NewVersion): void;
+  deleteVersion(docId: string, versionId: string): void;
+  addOffer(o: NewOffer): void;
+  updateOffer(id: string, patch: Partial<NewOffer>): void;
+  deleteOffer(id: string): void;
+  setChoice(id: string, choice: Choice): void;
   resetAll(): void;
   replaceAll(d: AppData): void;
   reload(): void;
@@ -62,6 +79,9 @@ function stripDemo(d: AppData): AppData {
     tasks: d.tasks.filter((t) => !t.demo && !gone.has(t.universityId)),
     deadlines: d.deadlines.filter((x) => !x.demo && !gone.has(x.universityId)),
     activity: d.activity.filter((a) => !a.universityId || !gone.has(a.universityId)),
+    requirementCells: d.requirementCells.filter((c) => !c.demo && !gone.has(c.universityId)),
+    documents: d.documents.filter((x) => !x.demo).map((x) => ({ ...x, universityIds: x.universityIds.filter((i) => !gone.has(i)) })),
+    offers: d.offers.filter((o) => !o.demo && !gone.has(o.universityId)),
   };
 }
 
@@ -131,6 +151,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         tasks: d.tasks.filter((x) => x.universityId !== id),
         deadlines: d.deadlines.filter((x) => x.universityId !== id),
         activity: d.activity.filter((x) => x.universityId !== id),
+        requirementCells: d.requirementCells.filter((c) => c.universityId !== id),
+        documents: d.documents.map((x) => ({ ...x, universityIds: x.universityIds.filter((i) => i !== id) })),
+        offers: d.offers.filter((o) => o.universityId !== id),
       }));
     const addTask: Store["addTask"] = (t) =>
       mut((d) => ({ ...d, tasks: [...d.tasks, { ...t, id: uid(), completedAt: t.status === "done" ? nowISO() : undefined }] }));
@@ -175,13 +198,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           status: "researching", priority: "medium", notes: "", createdAt: nowISO(),
         }));
         const tasks = unis.flatMap(starterTasks);
-        const demo = withDemo ? demoContent() : { universities: [], tasks: [], deadlines: [] };
+        const demo = withDemo ? demoContent() : { universities: [], tasks: [], deadlines: [], requirementCells: [], documents: [], offers: [] };
         return {
           ...d,
           profile: { ...d.profile, ...p, onboarded: true },
           universities: [...d.universities, ...unis, ...demo.universities],
           tasks: [...d.tasks, ...tasks, ...demo.tasks],
           deadlines: [...d.deadlines, ...demo.deadlines],
+          requirementCells: [...d.requirementCells, ...demo.requirementCells],
+          documents: [...d.documents, ...demo.documents],
+          offers: [...d.offers, ...demo.offers],
           activity: [...unis.map((u) => log(`Added ${u.name}`, "university", u.id)), ...d.activity].slice(0, 100),
         };
       });
@@ -195,9 +221,63 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           universities: [...d.universities, ...demo.universities],
           tasks: [...d.tasks, ...demo.tasks],
           deadlines: [...d.deadlines, ...demo.deadlines],
+          requirementCells: [...d.requirementCells, ...demo.requirementCells],
+          documents: [...d.documents, ...demo.documents],
+          offers: [...d.offers, ...demo.offers],
         };
       });
     const clearDemo = () => mut((d) => ({ ...stripDemo(d), profile: { ...d.profile, onboarded: true } }));
+    const upsertCell: Store["upsertCell"] = (rowId, universityId, patch) =>
+      mut((d) => {
+        const ex = d.requirementCells.find((c) => c.rowId === rowId && c.universityId === universityId);
+        if (ex) return { ...d, requirementCells: d.requirementCells.map((c) => (c === ex ? { ...c, ...patch, demo: undefined } : c)) };
+        const fresh: ReqCell = { id: uid(), rowId, universityId, value: "", note: "", source: "", done: false, ...patch };
+        return { ...d, requirementCells: [...d.requirementCells, fresh] };
+      });
+    const addReqRow: Store["addReqRow"] = (label) =>
+      mut((d) => ({ ...d, requirementRows: [...d.requirementRows, { id: uid(), label, custom: true }] }));
+    const renameReqRow: Store["renameReqRow"] = (id, label) =>
+      mut((d) => ({ ...d, requirementRows: d.requirementRows.map((r) => (r.id === id ? { ...r, label } : r)) }));
+    const deleteReqRow: Store["deleteReqRow"] = (id) =>
+      mut((d) => ({ ...d, requirementRows: d.requirementRows.filter((r) => r.id !== id), requirementCells: d.requirementCells.filter((c) => c.rowId !== id) }));
+
+    const addDoc: Store["addDoc"] = (x) => {
+      const id = uid();
+      mut((d) => ({ ...d, documents: [...d.documents, { ...x, id, versions: [], createdAt: nowISO() }] }));
+      return id;
+    };
+    const updateDoc: Store["updateDoc"] = (id, patch) =>
+      mut((d) => ({ ...d, documents: d.documents.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+    const deleteDoc: Store["deleteDoc"] = (id) => {
+      data.documents.find((x) => x.id === id)?.versions.forEach((v) => v.fileId && deleteFile(v.fileId));
+      mut((d) => ({ ...d, documents: d.documents.filter((x) => x.id !== id) }));
+    };
+    const addVersion: Store["addVersion"] = (docId, v) =>
+      mut((d) => ({ ...d, documents: d.documents.map((x) => (x.id === docId ? { ...x, versions: [...x.versions, { ...v, id: uid(), at: nowISO() }] } : x)) }));
+    const deleteVersion: Store["deleteVersion"] = (docId, versionId) => {
+      const v = data.documents.find((x) => x.id === docId)?.versions.find((y) => y.id === versionId);
+      if (v?.fileId) deleteFile(v.fileId);
+      mut((d) => ({ ...d, documents: d.documents.map((x) => (x.id === docId ? { ...x, versions: x.versions.filter((y) => y.id !== versionId) } : x)) }));
+    };
+
+    const addOffer: Store["addOffer"] = (o) =>
+      mut((d) => ({
+        ...d,
+        offers: [...d.offers, { ...o, id: uid() }],
+        activity: [log(`${DECISION_LABEL[o.status]}: ${d.universities.find((u) => u.id === o.universityId)?.name ?? "university"}`, "status", o.universityId), ...d.activity].slice(0, 100),
+      }));
+    const updateOffer: Store["updateOffer"] = (id, patch) =>
+      mut((d) => {
+        const old = d.offers.find((o) => o.id === id);
+        if (!old) return d;
+        const extra = patch.status && patch.status !== old.status
+          ? [log(`${DECISION_LABEL[patch.status]}: ${d.universities.find((u) => u.id === old.universityId)?.name ?? "university"}`, "status", old.universityId)] : [];
+        return { ...d, offers: d.offers.map((o) => (o.id === id ? { ...o, ...patch } : o)), activity: [...extra, ...d.activity].slice(0, 100) };
+      });
+    const deleteOffer: Store["deleteOffer"] = (id) => mut((d) => ({ ...d, offers: d.offers.filter((o) => o.id !== id) }));
+    const setChoice: Store["setChoice"] = (id, choice) =>
+      mut((d) => ({ ...d, offers: d.offers.map((o) => (o.id === id ? { ...o, choice } : choice && o.choice === choice ? { ...o, choice: "" } : o)) }));
+
     const resetAll = () => { setFresh(false); setData(emptyData()); };
     const replaceAll = (n: AppData) => setData(n);
 
@@ -208,6 +288,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           id: `uni-${u.id}`, title: "Application deadline", date: u.deadline, category: "application",
           universityId: u.id, completed: CLOSED_STATUSES.includes(u.status), derived: true, demo: u.demo,
         })),
+      ...data.offers
+        .filter((o) => o.responseDeadline)
+        .map<CalendarItem>((o) => ({
+          id: `offer-${o.id}`, title: "Respond to offer", date: o.responseDeadline, category: "other",
+          universityId: o.universityId, completed: o.choice !== "" || ["rejected", "withdrawn"].includes(o.status), derived: true, demo: o.demo,
+        })),
       ...data.deadlines.map<CalendarItem>((x) => ({ ...x, derived: false })),
     ].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -217,6 +303,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addTask, updateTask, deleteTask, toggleTask,
       addDeadline, updateDeadline, deleteDeadline, toggleDeadline,
       saveProfile, completeOnboarding, loadDemo, clearDemo, resetAll, replaceAll, reload, calendarItems,
+      upsertCell, addReqRow, renameReqRow, deleteReqRow, addDoc, updateDoc, deleteDoc, addVersion, deleteVersion,
+      addOffer, updateOffer, deleteOffer, setChoice,
     };
   }, [data, ready, error, preview, mut, reload]);
 

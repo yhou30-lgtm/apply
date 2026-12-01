@@ -28,7 +28,7 @@ export function CalendarView({ universityId }: { universityId?: string }) {
 
   const actions = (c: CalendarItem) =>
     c.derived ? (
-      <Link href={`/universities/view?id=${c.universityId}`} className="text-[11px] text-accent hover:underline">Set by status</Link>
+      <Link href={c.id.startsWith("offer-") ? "/offers" : `/universities/view?id=${c.universityId}`} className="text-[11px] text-accent hover:underline">{c.id.startsWith("offer-") ? "Set in Offers" : "Set by status"}</Link>
     ) : (
       <div className="flex">
         <button aria-label={`Edit ${c.title}`} onClick={() => setEditing({ id: c.id })} className="rounded p-1.5 text-muted hover:bg-subtle hover:text-ink"><Pencil size={13} /></button>
