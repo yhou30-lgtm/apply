@@ -33,7 +33,6 @@ const SAMPLE = [
 ];
 
 export default function Landing() {
-  const ribbon = [...STATUSES, ...STATUSES];
   return (
     <div className="min-h-screen bg-canvas">
       <div className="hero-bg relative overflow-hidden text-white">
@@ -63,12 +62,6 @@ export default function Landing() {
           </div>
           <Reveal delay={200} className="flex justify-center lg:justify-end"><HeroMock /></Reveal>
         </section>
-      </div>
-
-      <div className="overflow-hidden border-b border-line bg-surface py-3" aria-hidden>
-        <div className="marquee gap-3">
-          {ribbon.map((t, i) => <span key={i} className="mx-1.5 whitespace-nowrap rounded-full border border-line bg-canvas px-3 py-1 text-[12px] text-muted">{t}</span>)}
-        </div>
       </div>
 
       <main className="mx-auto max-w-5xl px-5">

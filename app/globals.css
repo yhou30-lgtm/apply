@@ -30,14 +30,12 @@ html[data-js] .reveal:not(.in) { opacity: 0; transform: translateY(28px); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .lift { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s; }
 .lift:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(28, 27, 25, 0.12); }
-.marquee { display: flex; width: max-content; animation: scroll-x 40s linear infinite; }
-@keyframes scroll-x { to { transform: translateX(-50%); } }
 .logo-draw .logo-arch { stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw 1s 0.2s ease-out forwards; }
 .logo-draw .logo-check { stroke-dasharray: 14; stroke-dashoffset: 14; animation: draw 0.6s 1s ease-out forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   html[data-js] .reveal:not(.in) { opacity: 1; transform: none; }
-  .blob, .float-slow, .grad-text, .marquee, .logo-draw .logo-arch, .logo-draw .logo-check { animation: none !important; stroke-dashoffset: 0 !important; }
+  .blob, .float-slow, .grad-text, .logo-draw .logo-arch, .logo-draw .logo-check { animation: none !important; stroke-dashoffset: 0 !important; }
   .lift:hover { transform: none; }
 }
 .hero-cta a { border-radius: 9999px; padding: 0.625rem 1.25rem; }
