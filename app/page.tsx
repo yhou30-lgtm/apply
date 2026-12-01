@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { HomeButtons } from "@/components/HomeButtons";
+import { supabaseConfigured } from "@/lib/supabase";
 
 const FEATURES = [
   { t: "My Universities", d: "One list for every university you apply to: country, course, platform (UCAS, Common App, university portals), deadline, status, priority and notes. Search, filter and sort. Each university has its own workspace with tasks, deadlines, notes and history." },
@@ -25,7 +27,7 @@ export default function Landing() {
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[12px] font-semibold text-white">A</span>
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </span>
-        <Link href="/overview" className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Open the app</Link>
+        <Link href="/home" className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Open the app</Link>
       </header>
 
       <main className="mx-auto max-w-5xl px-5">
@@ -34,11 +36,15 @@ export default function Landing() {
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">
             APPLY is a workspace for students at international schools in China applying to the UK, US, Hong Kong, Singapore, Canada and elsewhere. It replaces the spreadsheets, notes and browser tabs with one tracker for universities, deadlines and tasks.
           </p>
-          <div className="mt-6 flex gap-3">
-            <Link href="/onboarding" className="rounded-md bg-ink px-4 py-2 text-[13px] font-medium text-white hover:bg-black">Set up my workspace</Link>
-            <Link href="/overview" className="rounded-md border border-line bg-surface px-4 py-2 text-[13px] font-medium hover:bg-subtle">Open the app</Link>
+          <div className="mt-6 flex flex-wrap gap-3"><HomeButtons /></div>
+          <p className="mt-3 text-[12px] text-faint">Made for A-Level, IB and AP students. With an account your work is saved online and opens on any device.</p>
+        </section>
+
+        <section className="pb-12" aria-label="A note for applicants">
+          <div className="max-w-2xl border-l-2 border-ink pl-5">
+            <p className="text-[16px] leading-relaxed text-ink">Applying to university is a long process, and nobody finishes it in one sitting. You do not have to do it all today. You only have to do the next small thing.</p>
+            <p className="mt-3 text-[14px] leading-relaxed text-muted">Plenty of students feel behind at some point, and most are not. APPLY keeps the deadlines, drafts and decisions in one place, so you can stop holding all of it in your head.</p>
           </div>
-          <p className="mt-3 text-[12px] text-faint">Works for A-Level, IB and AP students. No account needed: your data stays in your browser.</p>
         </section>
 
         <section className="grid gap-4 pb-12 sm:grid-cols-2" aria-label="Features">
@@ -72,7 +78,7 @@ export default function Landing() {
             <li>Built: onboarding, overview, universities and workspaces, tasks, deadline calendar, requirements comparison matrix, document vault, offers and decisions, settings with backup and restore.</li>
             <li>Planned: a dependency map, a smart timeline and an AI assistant. None of these exist yet.</li>
             <li>APPLY does not supply admission requirements or deadlines. You enter them from each university's official site, so nothing in the app can be out of date because of APPLY.</li>
-            <li>Data is saved in your browser only for now. Uploaded files stay in this browser and are not part of the backup. Use Settings to export a backup.</li>
+            <li>{supabaseConfigured ? "With an account, your workspace and uploaded files are saved online and private to you. Without one, they stay in this browser." : "Data is saved in your browser only for now. Uploaded files stay in this browser and are not part of the backup. Use Settings to export a backup."}</li>
           </ul>
         </section>
       </main>

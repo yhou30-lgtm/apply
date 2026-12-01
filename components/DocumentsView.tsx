@@ -18,7 +18,7 @@ const cats = Object.keys(DOC_CATEGORY_LABEL) as DocCategory[];
 const stats = Object.keys(DOC_STATUS_LABEL) as DocStatus[];
 
 export function DocumentsView({ universityId }: { universityId?: string }) {
-  const { data } = useStore();
+  const { data, user } = useStore();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<"" | DocCategory>("");
   const [st, setSt] = useState<"" | DocStatus>("");
@@ -93,7 +93,7 @@ export function DocumentsView({ universityId }: { universityId?: string }) {
           </ul>
         )}
       </Card>
-      <p className="mt-3 text-[11px] text-faint">Uploaded files are stored in this browser only. They are not part of the backup export or account sync.</p>
+      <p className="mt-3 text-[11px] text-faint">{user ? "Uploaded files are stored privately in your account." : "Uploaded files are stored in this browser only. Sign in to store them in your account instead."}</p>
 
       {open && <DocModal doc={current} defaultUni={universityId} onClose={() => setOpen(null)} />}
     </>

@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { COUNTRIES, CURRICULA } from "@/lib/types";
 import type { AppData } from "@/lib/types";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { supabaseConfigured } from "@/lib/supabase";
+import Link from "next/link";
 import { Button, Card, Field, Input, PageHeader, Select, SectionHeader } from "@/components/ui";
 import { ConfirmDelete } from "@/components/forms";
 
 export default function Settings() {
-  const { data, saveProfile, loadDemo, clearDemo, hasDemo, resetAll, replaceAll } = useStore();
+  const { data, saveProfile, loadDemo, clearDemo, hasDemo, resetAll, replaceAll, user, signOut } = useStore();
   const router = useRouter();
   const p = data.profile;
   const [confirmReset, setConfirmReset] = useState(false);
@@ -67,7 +68,7 @@ export default function Settings() {
           <SectionHeader title="Data" />
           <div className="space-y-4 p-4 text-[13px]">
             <p className="text-muted">
-              {supabaseConfigured ? "Your data is stored in your Supabase account." : "Accounts are off. Your data is stored in this browser only. Export a backup before clearing browser data. Uploaded document files are kept in this browser only and are not in the backup."}
+              {user ? "Your workspace and uploaded files are saved to your account and are private to you." : supabaseConfigured ? "You are not signed in, so your data is stored in this browser only. Sign in to save it online." : "Accounts are off. Your data is stored in this browser only. Export a backup before clearing browser data. Uploaded document files are kept in this browser only and are not in the backup."}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={exportJson}>Export backup</Button>
@@ -80,12 +81,27 @@ export default function Settings() {
           </div>
         </Card>
 
-        {supabaseConfigured && (
-          <Card>
-            <SectionHeader title="Account" />
-            <div className="p-4"><Button onClick={async () => { await supabase!.auth.signOut(); router.replace("/login"); }}>Sign out</Button></div>
-          </Card>
-        )}
+        <Card>
+          <SectionHeader title="Account" />
+          <div className="space-y-3 p-4 text-[13px]">
+            {user ? (
+              <>
+                <p className="text-muted">Signed in as <span className="text-ink">{user.email}</span></p>
+                <Button onClick={async () => { await signOut(); router.replace("/"); }}>Sign out</Button>
+              </>
+            ) : supabaseConfigured ? (
+              <>
+                <p className="text-muted">Create an account to keep your workspace and files online and open them on any device.</p>
+                <div className="flex gap-2">
+                  <Link href="/signup" className="inline-flex h-8 items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white">Create account</Link>
+                  <Link href="/login" className="inline-flex h-8 items-center rounded-md border border-line bg-surface px-3 text-[13px]">Sign in</Link>
+                </div>
+              </>
+            ) : (
+              <p className="text-muted">Accounts are not turned on for this copy of APPLY, so everything is saved in this browser.</p>
+            )}
+          </div>
+        </Card>
       </div>
       {confirmReset && (
         <ConfirmDelete title="Delete all data?" body="Universities, tasks, deadlines and profile will be erased. You will go through setup again. Export a backup first if unsure."

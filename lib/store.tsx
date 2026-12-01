@@ -5,7 +5,9 @@ import type {
 } from "./types";
 import { CLOSED_STATUSES, DECISION_LABEL, STATUS_LABEL } from "./types";
 import { deleteFile } from "./files";
-import { repo } from "./repo";
+import { localRepo, supabaseRepo } from "./repo";
+import { supabase } from "./supabase";
+import { uploadLocalFiles } from "./files";
 import { demoContent, emptyData, freshPreview, previewData, starterTasks } from "./seed";
 import { today } from "./dates";
 
@@ -26,6 +28,12 @@ interface Store {
   hasDemo: boolean;
   /** True while showing the demo workspace because nothing is saved yet. */
   preview: boolean;
+  /** Signed-in account, or null when working locally on this device. */
+  user: { id: string; email: string } | null;
+  /** Local workspace found on this device that the user can move to their new account. */
+  pendingLocal: { universities: number; documents: number } | null;
+  resolveLocal(choice: "upload_remove" | "upload_keep" | "fresh"): Promise<string>;
+  signOut(): Promise<void>;
   addUniversity(u: NewUni): string;
   updateUniversity(id: string, patch: Partial<NewUni>): void;
   deleteUniversity(id: string): void;
@@ -94,26 +102,57 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [fresh, setFresh] = useState(true);
   const preview = fresh && !data.profile.onboarded;
   const [error, setError] = useState("");
+  const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+  const [pending, setPending] = useState<AppData | null>(null);
   const loaded = useRef(false);
+  const userRef = useRef<{ id: string; email: string } | null>(null);
+  const token = useRef(0);
+
+  const hasContent = (d: AppData) => d.profile.onboarded || d.universities.length > 0;
 
   const reload = useCallback(() => {
     loaded.current = false;
-    repo.load().then(
-      (d) => {
-        if (d.profile.onboarded || d.universities.length > 0) { setData(d); setFresh(false); }
-        else { setData(freshPreview()); setFresh(true); }
+    const mine = ++token.current;
+    const signedIn = userRef.current !== null;
+    (signedIn ? supabaseRepo : localRepo).load().then(
+      async (d) => {
+        if (mine !== token.current) return; // a newer load replaced this one
+        let local: AppData | null = null;
+        if (signedIn && !hasContent(d)) {
+          // New account with an empty cloud workspace: offer to move this device's local workspace.
+          const l = await localRepo.load().catch(() => null);
+          if (l && hasContent(l)) local = l;
+          if (mine !== token.current) return;
+        }
+        if (hasContent(d)) { setData(d); setFresh(false); setPending(null); }
+        else { setData(freshPreview()); setFresh(true); setPending(local); }
         loaded.current = true; setReady(true); setError(""); markReady();
       },
-      (e: Error) => { setError(e.message); setReady(true); markReady(); },
+      (e: Error) => { if (mine !== token.current) return; setError(e.message); setReady(true); markReady(); },
     );
   }, []);
-  useEffect(() => { reload(); }, [reload]);
+
+  useEffect(() => {
+    if (!supabase) { reload(); return; }
+    const toUser = (u: { id: string; email?: string } | undefined | null) => (u ? { id: u.id, email: u.email ?? "" } : null);
+    supabase.auth.getSession().then(({ data: s }) => {
+      userRef.current = toUser(s.session?.user); setUser(userRef.current); reload();
+    }, () => reload());
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      if ((s?.user.id ?? null) === (userRef.current?.id ?? null)) return;
+      userRef.current = toUser(s?.user); setUser(userRef.current); reload();
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [reload]);
 
   // Persist after every change once the first load has finished.
   useEffect(() => {
     if (!loaded.current || preview) return;
+    const who = userRef.current?.id ?? "";
     const t = setTimeout(() => {
-      repo.save(data).then(() => setError(""), (e: Error) => setError(`Could not save: ${e.message}`));
+      // Never write if the account changed or a reload started since this change was made.
+      if (!loaded.current || (userRef.current?.id ?? "") !== who) return;
+      (who ? supabaseRepo : localRepo).save(data).then(() => setError(""), (e: Error) => setError(`Could not save: ${e.message}`));
     }, 250);
     return () => clearTimeout(t);
   }, [data, preview]);
@@ -278,7 +317,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const setChoice: Store["setChoice"] = (id, choice) =>
       mut((d) => ({ ...d, offers: d.offers.map((o) => (o.id === id ? { ...o, choice } : choice && o.choice === choice ? { ...o, choice: "" } : o)) }));
 
-    const resetAll = () => { setFresh(false); setData(emptyData()); };
+    const resolveLocal: Store["resolveLocal"] = async (choice) => {
+      if (choice === "fresh") { setPending(null); return ""; }
+      if (!pending) return "";
+      try {
+        await supabaseRepo.save(pending);
+        const ids = pending.documents.flatMap((d) => d.versions.map((v) => v.fileId).filter(Boolean) as string[]);
+        const failed = await uploadLocalFiles(ids, choice === "upload_remove");
+        if (failed.length) {
+          // Keep the local copy so nothing is lost; the data itself is already in the account.
+          setData(pending); setFresh(false); setPending(null);
+          return `Your data was uploaded, but ${failed.length} file(s) could not be uploaded. They are still on this device.`;
+        }
+        if (choice === "upload_remove") { try { localStorage.removeItem("apply.v1"); } catch { /* storage blocked */ } }
+        setData(pending); setFresh(false); setPending(null);
+        return "";
+      } catch (e) {
+        return `Upload failed: ${(e as Error).message}`;
+      }
+    };
+    const signOut = async () => { await supabase?.auth.signOut(); };
+    const resetAll = () => {
+      data.documents.forEach((d) => d.versions.forEach((v) => v.fileId && deleteFile(v.fileId)));
+      setFresh(false); setData(emptyData());
+    };
     const replaceAll = (n: AppData) => setData(n);
 
     const calendarItems: CalendarItem[] = [
@@ -298,7 +360,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ].sort((a, b) => a.date.localeCompare(b.date));
 
     return {
-      data, ready, error, preview, hasDemo: data.universities.some((u) => u.demo),
+      data, ready, error, preview, user, resolveLocal, signOut,
+      pendingLocal: pending ? { universities: pending.universities.length, documents: pending.documents.length } : null,
+      hasDemo: data.universities.some((u) => u.demo),
       addUniversity, updateUniversity, deleteUniversity,
       addTask, updateTask, deleteTask, toggleTask,
       addDeadline, updateDeadline, deleteDeadline, toggleDeadline,
@@ -306,7 +370,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       upsertCell, addReqRow, renameReqRow, deleteReqRow, addDoc, updateDoc, deleteDoc, addVersion, deleteVersion,
       addOffer, updateOffer, deleteOffer, setChoice,
     };
-  }, [data, ready, error, preview, mut, reload]);
+  }, [data, ready, error, preview, user, pending, mut, reload]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

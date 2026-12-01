@@ -1,0 +1,79 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { useStore } from "@/lib/store";
+import { Button, Field, Input } from "./ui";
+
+export function AuthForm({ mode }: { mode: "in" | "up" }) {
+  const router = useRouter();
+  const { user } = useStore();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { if (user) router.replace("/home"); }, [user, router]);
+
+  const shell = (children: React.ReactNode) => (
+    <div className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-5">
+      <Link href="/" className="mb-6 flex items-center gap-2">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[12px] font-semibold text-white">A</span>
+        <span className="text-[14px] font-semibold">APPLY</span>
+      </Link>
+      {children}
+    </div>
+  );
+
+  if (!supabaseConfigured || !supabase) {
+    return shell(
+      <div className="rounded-lg border border-line bg-surface p-5 text-[13px] text-muted shadow-card">
+        <p className="font-medium text-ink">Accounts are not turned on yet.</p>
+        <p className="mt-1">This copy of APPLY has no online storage connected, so your work is saved in this browser only.</p>
+        <Link href="/home" className="mt-3 inline-block text-accent underline">Continue without an account</Link>
+      </div>,
+    );
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setMsg(""); setOk(false);
+    try {
+      if (mode === "in") {
+        const { error } = await supabase!.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) setMsg(error.message);
+        // On success the auth listener loads the account and the effect above redirects.
+      } else {
+        const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
+        const { data, error } = await supabase!.auth.signUp({
+          email: email.trim(), password, options: { emailRedirectTo: `${window.location.origin}${base}/home/` },
+        });
+        if (error) setMsg(error.message);
+        else if (!data.session) { setOk(true); setMsg("Check your email and click the confirmation link, then sign in."); }
+      }
+    } catch (x) {
+      setMsg(`Could not reach the account service: ${(x as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return shell(
+    <form onSubmit={submit} className="space-y-3 rounded-lg border border-line bg-surface p-5 shadow-card">
+      <h1 className="text-lg font-semibold tracking-tight">{mode === "in" ? "Sign in" : "Create your account"}</h1>
+      <p className="text-[12px] text-muted">{mode === "in" ? "Your workspace and files are saved to your account." : "Free. Your workspace and files are saved online, only you can open them."}</p>
+      <Field label="Email"><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+      <Field label="Password" hint={mode === "up" ? "At least 6 characters." : undefined}>
+        <Input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+      </Field>
+      {msg && <p role={ok ? "status" : "alert"} className={ok ? "text-[12px] text-ok" : "text-[12px] text-danger"}>{msg}</p>}
+      <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? "Please wait" : mode === "in" ? "Sign in" : "Create account"}</Button>
+      <p className="text-center text-[12px] text-muted">
+        {mode === "in" ? <>New here? <Link className="text-accent underline" href="/signup">Create an account</Link></> : <>Already have an account? <Link className="text-accent underline" href="/login">Sign in</Link></>}
+      </p>
+      <p className="text-center text-[12px]"><Link className="text-muted hover:text-ink" href="/home">Continue without an account</Link></p>
+    </form>,
+  );
+}

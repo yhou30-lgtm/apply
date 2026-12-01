@@ -3,13 +3,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Award, CalendarDays, Columns3, FolderOpen, GraduationCap, LayoutGrid, ListChecks, Menu, Settings as SettingsIcon, X,
+  Award, CalendarDays, Columns3, FolderOpen, GraduationCap, House, LayoutGrid, ListChecks, Menu, Settings as SettingsIcon, X,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { supabaseConfigured } from "@/lib/supabase";
 import { cx } from "./ui";
 
 const NAV = [
+  { href: "/home", label: "Home", icon: House },
   { href: "/overview", label: "Overview", icon: LayoutGrid },
   { href: "/universities", label: "My Universities", icon: GraduationCap },
   { href: "/calendar", label: "Deadline Calendar", icon: CalendarDays },
@@ -22,14 +23,14 @@ const NAV = [
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
-  const { data } = useStore();
+  const { data, user } = useStore();
   const p = data.profile;
   const name = p.name || "Student";
   const sub = [p.curriculum, p.entryYear && `Class of ${p.entryYear}`].filter(Boolean).join(" · ") || "Set up your profile";
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
-        <Link href="/overview" onClick={onNavigate} className="flex items-center gap-2">
+        <Link href="/home" onClick={onNavigate} className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[12px] font-semibold text-white">A</span>
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </Link>
@@ -47,13 +48,16 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
+      {supabaseConfigured && !user && (
+        <Link href="/login" onClick={onNavigate} className="mx-2 mt-2 flex h-8 items-center justify-center rounded-md bg-ink text-[13px] font-medium text-white hover:bg-black">Sign in to save online</Link>
+      )}
       <Link href="/settings" onClick={onNavigate} className="m-2 flex items-center gap-2.5 rounded-md border border-line bg-surface p-2 hover:bg-subtle/60">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent-ink">
           {name.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-medium">{name}</span>
-          <span className="block truncate text-[11px] text-muted">{sub}</span>
+          <span className="block truncate text-[11px] text-muted">{user?.email || sub}</span>
         </span>
       </Link>
     </div>
@@ -93,31 +97,47 @@ function LoadingScreen({ error }: { error: string }) {
   );
 }
 
+function MigrateModal() {
+  const { pendingLocal, resolveLocal } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  if (!pendingLocal) return null;
+  const go = async (c: "upload_remove" | "upload_keep" | "fresh") => {
+    setBusy(true); setMsg("");
+    const r = await resolveLocal(c);
+    setBusy(false); setMsg(r);
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+      <div role="dialog" aria-modal="true" aria-label="Move your workspace to your account" className="w-full max-w-md rounded-lg border border-line bg-surface p-5 shadow-pop">
+        <h2 className="text-[15px] font-semibold">Move this device's workspace to your account?</h2>
+        <p className="mt-2 text-[13px] text-muted">
+          This browser has a saved workspace ({pendingLocal.universities} {pendingLocal.universities === 1 ? "university" : "universities"}, {pendingLocal.documents} {pendingLocal.documents === 1 ? "document" : "documents"}). Your account is empty. Moving it saves it online so you can open it on any device.
+        </p>
+        {msg && <p role="alert" className="mt-2 text-[12px] text-danger">{msg}</p>}
+        <div className="mt-4 flex flex-col gap-2">
+          <button disabled={busy} onClick={() => go("upload_remove")} className="h-9 rounded-md bg-ink px-3 text-[13px] font-medium text-white disabled:opacity-50">{busy ? "Uploading" : "Upload and remove from this device"}</button>
+          <button disabled={busy} onClick={() => go("upload_keep")} className="h-9 rounded-md border border-line bg-surface px-3 text-[13px] disabled:opacity-50">Upload and keep a copy here</button>
+          <button disabled={busy} onClick={() => go("fresh")} className="h-9 rounded-md px-3 text-[13px] text-muted hover:bg-subtle disabled:opacity-50">Start fresh in my account (this device's copy stays untouched)</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { ready, data, error, hasDemo, clearDemo, preview } = useStore();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [authed, setAuthed] = useState(!supabaseConfigured);
   const path = usePathname();
 
   useEffect(() => { setOpen(false); }, [path]);
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data: s }) => {
-      if (s.session) setAuthed(true); else router.replace("/login");
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      if (!s) router.replace("/login");
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [router]);
+    if (ready && !data.profile.onboarded && !preview) router.replace("/onboarding");
+  }, [ready, data.profile.onboarded, preview, router]);
 
-  useEffect(() => {
-    if (ready && authed && !data.profile.onboarded && !preview) router.replace("/onboarding");
-  }, [ready, authed, data.profile.onboarded, preview, router]);
-
-  if (!ready || !authed || (!data.profile.onboarded && !preview)) {
+  if (!ready || (!data.profile.onboarded && !preview)) {
     return <LoadingScreen error={error} />;
   }
 
@@ -151,6 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       {error && <div className="border-b border-line bg-danger-soft px-4 py-2 text-[12px] text-danger sm:px-8">{error}</div>}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      <MigrateModal />
     </div>
   );
 }
