@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
+import { Eye, EyeOff } from "lucide-react";
 import { Button, Field, Input, cx } from "./ui";
 
 export function AuthForm({ mode }: { mode: "in" | "up" }) {
@@ -13,6 +14,8 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [password2, setPassword2] = useState("");
+  const [show, setShow] = useState(false);
   const [role, setRole] = useState<"student" | "counsellor">("student");
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(false);
@@ -42,6 +45,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === "up" && password !== password2) { setOk(false); setMsg("The two passwords do not match."); return; }
     setBusy(true); setMsg(""); setOk(false);
     try {
       if (mode === "in") {
@@ -87,8 +91,17 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       )}
       <Field label="Email"><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label="Password" hint={mode === "up" ? "At least 6 characters." : undefined}>
-        <Input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <div className="relative">
+          <Input type={show ? "text" : "password"} required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="pr-9" />
+          <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
+            className="absolute right-1.5 top-1.5 rounded p-0.5 text-muted hover:text-ink">{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+        </div>
       </Field>
+      {mode === "up" && (
+        <Field label="Repeat password">
+          <Input type={show ? "text" : "password"} required minLength={6} autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} />
+        </Field>
+      )}
       {mode === "in" && <p className="-mt-1 text-right text-[12px]"><Link className="text-accent underline" href="/forgot">Forgot password?</Link></p>}
       {msg && <p role={ok ? "status" : "alert"} className={ok ? "text-[12px] text-ok" : "text-[12px] text-danger"}>{msg}</p>}
       <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? "Please wait" : mode === "in" ? "Sign in" : "Create account"}</Button>
