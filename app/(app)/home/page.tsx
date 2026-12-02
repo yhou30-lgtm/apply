@@ -31,7 +31,7 @@ export default function Home() {
     <div className="mx-auto max-w-2xl">
       <div className="rounded-xl border border-coral/20 bg-coral-soft px-6 py-6 sm:px-8">
         <h1 className="text-2xl font-semibold tracking-tight">{greeting}{first ? `, ${first}` : ""}.</h1>
-        <div className="mt-4"><QuoteCycler /></div>
+        {data.profile.showQuotes !== false && <div className="mt-4"><QuoteCycler /></div>}
       </div>
 
       <h2 className="mb-2 mt-10 text-[13px] font-semibold">Go to</h2>

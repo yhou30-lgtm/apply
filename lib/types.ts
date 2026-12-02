@@ -16,6 +16,9 @@ export interface Profile {
   countries: string[];
   entryYear: string;
   onboarded: boolean;
+  /** Preferences. Missing means the default (quotes on, month view). */
+  showQuotes?: boolean;
+  calendarView?: "month" | "list" | "upcoming";
 }
 
 export interface University {
@@ -94,6 +97,32 @@ export interface Offer {
   responseDeadline: string; notes: string; choice: Choice; demo?: boolean;
 }
 
+export type EssayStatus = "idea" | "drafting" | "revising" | "final";
+export interface Essay {
+  id: string; title: string; universityId: string; prompt: string; wordLimit: string; wordCount: string;
+  status: EssayStatus; dueDate: string; text: string;
+}
+export type ExtraKind = "activity" | "achievement" | "award";
+export interface Extra {
+  id: string; name: string; kind: ExtraKind; role: string; organization: string; period: string; hours: string; description: string;
+}
+export type RecStatus = "to_ask" | "asked" | "agreed" | "submitted";
+export interface Recommendation {
+  id: string; name: string; role: string; email: string; universityIds: string[]; status: RecStatus; askBy: string; notes: string;
+}
+export type ScoreKind = "test" | "record";
+export interface Score { id: string; kind: ScoreKind; name: string; score: string; date: string; notes: string }
+export interface ExplorerItem {
+  id: string; name: string; country: string; course: string; url: string; deadline: string; cost: string; notes: string; shortlisted: boolean;
+}
+export interface Note { id: string; title: string; body: string; universityId: string; updatedAt: string }
+
+/** The simple list collections that share one add / update / delete implementation. */
+export interface Lists {
+  essays: Essay; extras: Extra; recs: Recommendation; scores: Score; explorer: ExplorerItem; notes: Note;
+}
+export type ListKey = keyof Lists;
+
 export interface AppData {
   version: 1;
   profile: Profile;
@@ -105,6 +134,14 @@ export interface AppData {
   requirementCells: ReqCell[];
   documents: Doc[];
   offers: Offer[];
+  essays: Essay[];
+  extras: Extra[];
+  recs: Recommendation[];
+  scores: Score[];
+  explorer: ExplorerItem[];
+  notes: Note[];
+  /** Your own notes for each country guide, keyed by country name. */
+  guideNotes: Record<string, string>;
 }
 
 /** One row on the calendar. University application deadlines are derived, not stored twice. */
@@ -157,6 +194,10 @@ export const DECISION_LABEL: Record<DecisionStatus, string> = {
   unconditional: "Unconditional offer", rejected: "Rejected", waitlisted: "Waitlisted", withdrawn: "Withdrawn",
 };
 export const CHOICE_LABEL: Record<Choice, string> = { "": "No choice yet", firm: "Firm choice", insurance: "Insurance choice", final: "Final choice" };
+export const ESSAY_STATUS_LABEL: Record<EssayStatus, string> = { idea: "Idea", drafting: "Drafting", revising: "Revising", final: "Final" };
+export const EXTRA_KIND_LABEL: Record<ExtraKind, string> = { activity: "Activity", achievement: "Achievement", award: "Award" };
+export const REC_STATUS_LABEL: Record<RecStatus, string> = { to_ask: "To ask", asked: "Asked", agreed: "Agreed", submitted: "Submitted" };
+export const SCORE_KIND_LABEL: Record<ScoreKind, string> = { test: "Test score", record: "Academic record" };
 export const PLATFORMS = ["UCAS", "Common App", "Coalition / Scoir", "University portal", "OUAC / Provincial portal", "Other"];
 export const COUNTRIES = ["United Kingdom", "United States", "Hong Kong", "Singapore", "Canada", "Australia", "Other"];
 export const CURRICULA = ["A-Level", "IB", "AP", "Other"];

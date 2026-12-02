@@ -4,7 +4,8 @@ import { LogoMark } from "@/components/Logo";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Award, CalendarDays, Columns3, FolderOpen, GraduationCap, House, LayoutGrid, ListChecks, Menu, Settings as SettingsIcon, X,
+  Award, CalendarDays, ChevronRight, ClipboardCheck, Columns3, Compass, DatabaseBackup, FileText, GraduationCap, House, LayoutGrid,
+  ListChecks, Menu, NotebookPen, SlidersHorizontal, Trophy, User, UserCheck, X, type LucideIcon,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase";
@@ -12,17 +13,87 @@ import { SECTIONS } from "@/lib/sections";
 import { cx } from "./ui";
 
 const COLOR = Object.fromEntries(SECTIONS.map((s) => [s.href, s]));
-const NAV = [
+type Leaf = { href: string; label: string };
+type Item = Leaf & { icon: LucideIcon; children?: Leaf[] };
+const TOP: Item[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/overview", label: "Overview", icon: LayoutGrid },
-  { href: "/universities", label: "My Universities", icon: GraduationCap },
-  { href: "/calendar", label: "Deadline Calendar", icon: CalendarDays },
-  { href: "/requirements", label: "Requirements", icon: Columns3 },
-  { href: "/documents", label: "Documents", icon: FolderOpen },
-  { href: "/tasks", label: "Tasks & Checklist", icon: ListChecks },
-  { href: "/offers", label: "Offers & Decisions", icon: Award },
-  { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
+const GROUPS: { heading: string; items: Item[] }[] = [
+  { heading: "Applications", items: [
+    { href: "/universities", label: "My Universities", icon: GraduationCap },
+    { href: "/offers", label: "Offers & Decisions", icon: Award },
+  ] },
+  { heading: "Planning", items: [
+    { href: "/calendar", label: "Calendar", icon: CalendarDays, children: [
+      { href: "/calendar", label: "Calendar View" }, { href: "/calendar/timeline", label: "Timeline View" },
+    ] },
+    { href: "/tasks", label: "Tasks & Checklist", icon: ListChecks },
+  ] },
+  { heading: "Materials", items: [
+    { href: "/essays", label: "Essays & Writing", icon: FileText },
+    { href: "/activities", label: "Activities & Achievements", icon: Trophy },
+    { href: "/recommendations", label: "Recommendations", icon: UserCheck },
+    { href: "/scores", label: "Test Scores & Academic Records", icon: ClipboardCheck },
+  ] },
+  { heading: "Research", items: [
+    { href: "/explorer", label: "University Explorer", icon: Compass, children: [
+      { href: "/explorer/discover", label: "Discover" }, { href: "/explorer/shortlist", label: "Shortlist" },
+      { href: "/explorer/compare", label: "Compare" }, { href: "/explorer/guides", label: "Country & Application Guides" },
+    ] },
+    { href: "/requirements", label: "Requirements Matrix", icon: Columns3 },
+    { href: "/research-notes", label: "Research Notes", icon: NotebookPen },
+  ] },
+  { heading: "Settings", items: [
+    { href: "/settings/profile", label: "Profile", icon: User },
+    { href: "/settings/preferences", label: "Preferences", icon: SlidersHorizontal },
+    { href: "/settings/backup", label: "Data & Backup", icon: DatabaseBackup },
+  ] },
+];
+const norm = (p: string) => (p.length > 1 ? p.replace(/\/$/, "") : p);
+
+function NavItem({ item, path, onNavigate }: { item: Item; path: string; onNavigate?: () => void }) {
+  const sec = COLOR[`/${item.href.split("/")[1]}`] ?? COLOR[item.href];
+  const Icon = item.icon;
+  const inside = norm(path) === item.href || norm(path).startsWith(`${item.href}/`);
+  const [open, setOpen] = useState(inside);
+  useEffect(() => { if (inside) setOpen(true); }, [inside]);
+  const row = "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors";
+  if (!item.children) {
+    return (
+      <Link href={item.href} onClick={onNavigate} aria-current={inside ? "page" : undefined}
+        style={inside ? { background: sec?.soft } : undefined}
+        className={cx(row, inside ? "font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
+        <Icon size={15} strokeWidth={2} style={{ color: sec?.color }} />
+        <span className="flex-1">{item.label}</span>
+      </Link>
+    );
+  }
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+        className={cx(row, "w-full text-left", inside ? "font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
+        <Icon size={15} strokeWidth={2} style={{ color: sec?.color }} />
+        <span className="flex-1">{item.label}</span>
+        <ChevronRight size={13} className={cx("text-faint transition-transform", open && "rotate-90")} />
+      </button>
+      {open && (
+        <div className="ml-[22px] mt-0.5 space-y-0.5 border-l border-line pl-2">
+          {item.children.map((c) => {
+            const on = norm(path) === c.href;
+            return (
+              <Link key={c.href} href={c.href} onClick={onNavigate} aria-current={on ? "page" : undefined}
+                style={on ? { background: sec?.soft } : undefined}
+                className={cx("flex min-h-7 items-center rounded-md px-2.5 py-1 text-[12.5px] leading-snug transition-colors", on ? "font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
+                {c.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
@@ -38,25 +109,19 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </Link>
       </div>
-      <nav className="flex-1 space-y-0.5 px-2 py-2" aria-label="Main">
-        {NAV.map(({ href, label, icon: Icon }) => {
-          const active = path.startsWith(href);
-          const sec = COLOR[href];
-          return (
-            <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-              style={active ? { background: sec.soft } : undefined}
-              className={cx("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",
-                active ? "font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
-              <Icon size={15} strokeWidth={2} style={{ color: sec.color }} />
-              <span className="flex-1">{label}</span>
-            </Link>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto px-2 py-2" aria-label="Main">
+        <div className="space-y-0.5">{TOP.map((it) => <NavItem key={it.href} item={it} path={path} onNavigate={onNavigate} />)}</div>
+        {GROUPS.map((g) => (
+          <div key={g.heading} className="mt-4">
+            <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{g.heading}</p>
+            <div className="space-y-0.5">{g.items.map((it) => <NavItem key={it.href} item={it} path={path} onNavigate={onNavigate} />)}</div>
+          </div>
+        ))}
       </nav>
       {supabaseConfigured && !user && (
         <Link href="/login" onClick={onNavigate} className="mx-2 mt-2 flex h-8 items-center justify-center rounded-md bg-accent text-[13px] font-medium text-white hover:bg-accent-ink">Sign in to save online</Link>
       )}
-      <Link href="/settings" onClick={onNavigate} className="m-2 flex items-center gap-2.5 rounded-md border border-line bg-surface p-2 hover:bg-subtle/60">
+      <Link href="/settings/profile" onClick={onNavigate} className="m-2 flex items-center gap-2.5 rounded-md border border-line bg-surface p-2 hover:bg-subtle/60">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-coral-soft text-[12px] font-semibold text-coral">
           {name.charAt(0).toUpperCase()}
         </span>

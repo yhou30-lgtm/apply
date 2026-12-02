@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
-  Activity, AppData, CalendarItem, Choice, Deadline, Doc, DocVersion, Offer, Profile, ReqCell, Status, Task, University,
+  Activity, AppData, CalendarItem, Choice, Deadline, Doc, DocVersion, ListKey, Lists, Offer, Profile, ReqCell, Status, Task, University,
 } from "./types";
 import { CLOSED_STATUSES, DECISION_LABEL, STATUS_LABEL } from "./types";
 import { deleteFile } from "./files";
@@ -62,6 +62,10 @@ interface Store {
   updateOffer(id: string, patch: Partial<NewOffer>): void;
   deleteOffer(id: string): void;
   setChoice(id: string, choice: Choice): void;
+  addItem<K extends ListKey>(key: K, item: Omit<Lists[K], "id">): string;
+  updateItem<K extends ListKey>(key: K, id: string, patch: Partial<Omit<Lists[K], "id">>): void;
+  deleteItem(key: ListKey, id: string): void;
+  setGuideNote(country: string, text: string): void;
   resetAll(): void;
   replaceAll(d: AppData): void;
   reload(): void;
@@ -317,6 +321,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const setChoice: Store["setChoice"] = (id, choice) =>
       mut((d) => ({ ...d, offers: d.offers.map((o) => (o.id === id ? { ...o, choice } : choice && o.choice === choice ? { ...o, choice: "" } : o)) }));
 
+    // Shared by essays, activities, recommendations, scores, explorer entries and research notes.
+    const addItem: Store["addItem"] = (key, item) => {
+      const id = uid();
+      const extra = key === "notes" ? { updatedAt: nowISO() } : {};
+      mut((d) => ({ ...d, [key]: [...(d[key] as { id: string }[]), { ...item, ...extra, id }] }));
+      return id;
+    };
+    const updateItem: Store["updateItem"] = (key, id, patch) => {
+      const extra = key === "notes" ? { updatedAt: nowISO() } : {};
+      mut((d) => ({ ...d, [key]: (d[key] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...patch, ...extra } : x)) }));
+    };
+    const deleteItem: Store["deleteItem"] = (key, id) =>
+      mut((d) => ({ ...d, [key]: (d[key] as { id: string }[]).filter((x) => x.id !== id) }));
+    const setGuideNote: Store["setGuideNote"] = (country, text) =>
+      mut((d) => ({ ...d, guideNotes: { ...d.guideNotes, [country]: text } }));
+
     const resolveLocal: Store["resolveLocal"] = async (choice) => {
       if (choice === "fresh") { setPending(null); return ""; }
       if (!pending) return "";
@@ -368,7 +388,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addDeadline, updateDeadline, deleteDeadline, toggleDeadline,
       saveProfile, completeOnboarding, loadDemo, clearDemo, resetAll, replaceAll, reload, calendarItems,
       upsertCell, addReqRow, renameReqRow, deleteReqRow, addDoc, updateDoc, deleteDoc, addVersion, deleteVersion,
-      addOffer, updateOffer, deleteOffer, setChoice,
+      addOffer, updateOffer, deleteOffer, setChoice, addItem, updateItem, deleteItem, setGuideNote,
     };
   }, [data, ready, error, preview, user, pending, mut, reload]);
 

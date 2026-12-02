@@ -28,6 +28,13 @@ function normalize(raw: unknown): AppData {
     requirementCells: r.requirementCells ?? [],
     documents: r.documents ?? [],
     offers: r.offers ?? [],
+    essays: r.essays ?? [],
+    extras: r.extras ?? [],
+    recs: r.recs ?? [],
+    scores: r.scores ?? [],
+    explorer: r.explorer ?? [],
+    notes: r.notes ?? [],
+    guideNotes: r.guideNotes ?? {},
   };
 }
 

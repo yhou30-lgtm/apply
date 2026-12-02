@@ -16,6 +16,7 @@ export const defaultRows = (): ReqRow[] =>
 export const emptyData = (): AppData => ({
   version: 1, profile: { ...emptyProfile }, universities: [], tasks: [], deadlines: [], activity: [],
   requirementRows: defaultRows(), requirementCells: [], documents: [], offers: [],
+  essays: [], extras: [], recs: [], scores: [], explorer: [], notes: [], guideNotes: {},
 });
 
 const uid = () => crypto.randomUUID();

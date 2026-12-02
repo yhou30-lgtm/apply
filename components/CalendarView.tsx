@@ -13,7 +13,8 @@ type View = "month" | "list" | "upcoming";
 
 export function CalendarView({ universityId }: { universityId?: string }) {
   const { data, calendarItems, toggleDeadline, deleteDeadline } = useStore();
-  const [view, setView] = useState<View>(universityId ? "list" : "month");
+  const [picked, setView] = useState<View | null>(null);
+  const view: View = picked ?? (universityId ? "list" : data.profile.calendarView ?? "month");
   const [cat, setCat] = useState<"" | DeadlineCategory>("");
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
