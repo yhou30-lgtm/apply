@@ -104,7 +104,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center px-4">
-        <Link href="/home" onClick={onNavigate} className="flex items-center gap-2">
+        <Link href="/" onClick={onNavigate} aria-label="APPLY, back to the start page" className="flex items-center gap-2">
           <LogoMark size={24} />
           <span className="text-[14px] font-semibold tracking-tight">APPLY</span>
         </Link>
@@ -217,7 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
         <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded p-1 hover:bg-subtle"><Menu size={18} /></button>
-        <span className="text-[14px] font-semibold">APPLY</span>
+        <Link href="/" aria-label="APPLY, back to the start page" className="flex items-center gap-2"><LogoMark size={22} /><span className="text-[14px] font-semibold">APPLY</span></Link>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
