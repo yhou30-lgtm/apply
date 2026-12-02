@@ -67,7 +67,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
   return shell(
     <form onSubmit={submit} className="space-y-3 rounded-lg border border-line bg-surface p-5 shadow-card">
       <h1 className="text-lg font-semibold tracking-tight">{mode === "in" ? "Sign in" : "Create your account"}</h1>
-      <p className="text-[12px] text-muted">{mode === "in" ? "Your workspace and files are saved to your account." : "Free. Your workspace and files are saved online, only you can open them."}</p>
+      <p className="text-[12px] text-muted">{mode === "in" ? "Your workspace and files are saved to your account." : "Free. Your workspace and files are saved online. Only you, and any counsellor you approve, can open them."}</p>
       {mode === "up" && (
         <>
           <div>
