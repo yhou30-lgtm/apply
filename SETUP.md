@@ -3,7 +3,7 @@
 APPLY runs without any server. Until the two keys below are set, it saves to the browser only.
 
 1. Create a free project at supabase.com.
-2. SQL editor: paste and run `supabase/schema.sql`. It creates the workspace table, a private `apply-files` bucket and per-user access rules.
+2. SQL editor: paste and run `supabase/schema.sql`, then `supabase/counsellors.sql`. The first creates the workspace table, a private `apply-files` bucket and per-user access rules. The second adds student and counsellor accounts and the grants that signed-in users need.
 3. Authentication > URL Configuration:
    - Site URL: `https://yhou30-lgtm.github.io/apply/`
    - Redirect URLs: add `https://yhou30-lgtm.github.io/apply/**`

@@ -72,4 +72,37 @@ export const supabaseRepo: Repo = {
   },
 };
 
+export interface Row { data: AppData; stamp: string | null }
+export type SaveResult = { ok: true; stamp: string } | { ok: false; conflict: true };
+
+/** Read one workspace row (your own, or a connected student's) with its version stamp. */
+export async function loadRow(uid: string): Promise<Row> {
+  const { data, error } = await supabase!.from("apply_workspaces").select("data, updated_at").eq("user_id", uid).maybeSingle();
+  if (error) throw new Error(error.message);
+  return { data: normalize(data?.data), stamp: (data?.updated_at as string | undefined) ?? null };
+}
+/** Just the version stamp, to notice changes made by the other person. */
+export async function peekStamp(uid: string): Promise<string | null> {
+  const { data, error } = await supabase!.from("apply_workspaces").select("updated_at").eq("user_id", uid).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.updated_at as string | undefined) ?? null;
+}
+/**
+ * Save only if nobody else changed the row since we read it. A conflict means the other person
+ * (student or counsellor) saved first, so the caller reloads instead of overwriting their work.
+ */
+export async function saveRow(uid: string, d: AppData, stamp: string | null): Promise<SaveResult> {
+  const sb = supabase!;
+  const now = new Date().toISOString();
+  if (stamp === null) {
+    const { data, error } = await sb.from("apply_workspaces").insert({ user_id: uid, data: d, updated_at: now }).select("updated_at");
+    if (error) { if (error.code === "23505") return { ok: false, conflict: true }; throw new Error(error.message); }
+    return { ok: true, stamp: data?.[0]?.updated_at ?? now };
+  }
+  const { data, error } = await sb.from("apply_workspaces").update({ data: d, updated_at: now }).eq("user_id", uid).eq("updated_at", stamp).select("updated_at");
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) return { ok: false, conflict: true };
+  return { ok: true, stamp: data[0].updated_at };
+}
+
 export const repo: Repo = supabaseConfigured ? supabaseRepo : localRepo;

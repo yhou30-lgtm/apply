@@ -4,11 +4,12 @@ import type {
   Activity, AppData, CalendarItem, Choice, Deadline, Doc, DocVersion, ListKey, Lists, Offer, Profile, ReqCell, Status, Task, University,
 } from "./types";
 import { CLOSED_STATUSES, DECISION_LABEL, STATUS_LABEL } from "./types";
-import { deleteFile } from "./files";
-import { localRepo, supabaseRepo } from "./repo";
+import { deleteFile, setFileOwner } from "./files";
+import { loadRow, localRepo, peekStamp, saveRow, supabaseRepo } from "./repo";
+import { fetchMyProfile, listLinks, type Role } from "./roles";
 import { supabase } from "./supabase";
 import { uploadLocalFiles } from "./files";
-import { demoContent, emptyData, freshPreview, previewData, starterTasks } from "./seed";
+import { demoContent, emptyData, emptyProfile, freshPreview, previewData, starterTasks } from "./seed";
 import { today } from "./dates";
 
 const uid = () => crypto.randomUUID();
@@ -34,6 +35,20 @@ interface Store {
   pendingLocal: { universities: number; documents: number } | null;
   resolveLocal(choice: "upload_remove" | "upload_keep" | "fresh"): Promise<string>;
   signOut(): Promise<void>;
+  /** "student" or "counsellor" once signed in; null when working locally. */
+  role: Role | null;
+  /** The signed-in student's own ID, like K7M2-9QXP. */
+  studentCode: string;
+  /** Set while a counsellor is working inside a connected student's workspace. */
+  viewing: { id: string; name: string } | null;
+  startViewing(id: string, name: string): void;
+  stopViewing(): void;
+  /** A short message when the other person's changes were loaded. */
+  notice: string;
+  clearNotice(): void;
+  /** Counsellor requests waiting for this student's answer. */
+  pendingRequests: number;
+  refreshLinks(): void;
   addUniversity(u: NewUni): string;
   updateUniversity(id: string, patch: Partial<NewUni>): void;
   deleteUniversity(id: string): void;
@@ -109,34 +124,87 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [pending, setPending] = useState<AppData | null>(null);
   const loaded = useRef(false);
+  const [role, setRole] = useState<Role | null>(null);
+  const [studentCode, setStudentCode] = useState("");
+  const [viewing, setViewing] = useState<{ id: string; name: string } | null>(null);
+  const [notice, setNotice] = useState("");
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const roleRef = useRef<Role | null>(null);
+  const viewingRef = useRef<{ id: string; name: string } | null>(null);
+  const stamp = useRef<string | null>(null); // version of the cloud row we last read or wrote
+  const dirty = useRef(false); // true when the user changed something that is not saved yet
+  const dataRef = useRef<AppData>(data);
+  const chain = useRef<Promise<void>>(Promise.resolve());
   const userRef = useRef<{ id: string; email: string } | null>(null);
   const token = useRef(0);
 
   const hasContent = (d: AppData) => d.profile.onboarded || d.universities.length > 0;
+  const counsellorBlank = (): AppData => ({ ...emptyData(), profile: { ...emptyProfile, onboarded: true } });
+  /** Whose cloud row we are working on: our own, or the student's while a counsellor is viewing. */
+  const targetId = () => viewingRef.current?.id ?? userRef.current?.id ?? "";
+
+  const refreshLinks = useCallback(() => {
+    if (!userRef.current || roleRef.current !== "student") { setPendingRequests(0); return; }
+    listLinks().then((l) => setPendingRequests(l.filter((x) => x.status === "pending").length), () => undefined);
+  }, []);
 
   const reload = useCallback(() => {
     loaded.current = false;
     const mine = ++token.current;
-    const signedIn = userRef.current !== null;
-    (signedIn ? supabaseRepo : localRepo).load().then(
-      async (d) => {
-        if (mine !== token.current) return; // a newer load replaced this one
-        let local: AppData | null = null;
-        if (signedIn && !hasContent(d)) {
-          // New account with an empty cloud workspace: offer to move this device's local workspace.
-          const l = await localRepo.load().catch(() => null);
-          if (l && hasContent(l)) local = l;
+    const uid = userRef.current?.id ?? null;
+    (async () => {
+      try {
+        // 1. Who is this? (students and counsellors see different apps)
+        let r: Role | null = null;
+        if (uid) {
+          const who = await fetchMyProfile(uid).catch(() => null);
           if (mine !== token.current) return;
+          r = who?.role ?? "student";
+          setStudentCode(who?.student_code ?? "");
         }
-        if (hasContent(d)) { setData(d); setFresh(false); setPending(null); }
-        else { setData(freshPreview()); setFresh(true); setPending(local); }
+        roleRef.current = r; setRole(r);
+        if (r !== "counsellor") { viewingRef.current = null; setViewing(null); }
+        setFileOwner(viewingRef.current?.id ?? null);
+
+        // 2. Load the workspace being worked on.
+        if (r === "counsellor") {
+          const v = viewingRef.current;
+          if (v) {
+            const row = await loadRow(v.id);
+            if (mine !== token.current) return;
+            stamp.current = row.stamp; dirty.current = false;
+            setData(row.data);
+          } else {
+            stamp.current = null; dirty.current = false;
+            setData(counsellorBlank());
+          }
+          setFresh(false); setPending(null);
+        } else {
+          let d: AppData; let st: string | null = null;
+          if (uid) { const row = await loadRow(uid); d = row.data; st = row.stamp; } else d = await localRepo.load();
+          if (mine !== token.current) return;
+          let local: AppData | null = null;
+          if (uid && !hasContent(d)) {
+            // New account with an empty cloud workspace: offer to move this device's local workspace.
+            const l = await localRepo.load().catch(() => null);
+            if (l && hasContent(l)) local = l;
+            if (mine !== token.current) return;
+          }
+          stamp.current = st; dirty.current = false;
+          if (hasContent(d)) { setData(d); setFresh(false); setPending(null); }
+          else { setData(freshPreview()); setFresh(true); setPending(local); }
+        }
         loaded.current = true; setReady(true); setError(""); markReady();
-      },
-      (e: Error) => { if (mine !== token.current) return; setError(e.message); setReady(true); markReady(); },
-    );
-  }, []);
+        refreshLinks();
+      } catch (e) {
+        if (mine !== token.current) return;
+        setError((e as Error).message); setReady(true); markReady();
+      }
+    })();
+  }, [refreshLinks]);
 
   useEffect(() => {
+    try { const v = sessionStorage.getItem("apply.viewing"); if (v) { viewingRef.current = JSON.parse(v); setViewing(viewingRef.current); } } catch { /* storage blocked */ }
     if (!supabase) { reload(); return; }
     const toUser = (u: { id: string; email?: string } | undefined | null) => (u ? { id: u.id, email: u.email ?? "" } : null);
     supabase.auth.getSession().then(({ data: s }) => {
@@ -144,24 +212,64 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }, () => reload());
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       if ((s?.user.id ?? null) === (userRef.current?.id ?? null)) return;
-      userRef.current = toUser(s?.user); setUser(userRef.current); reload();
+      userRef.current = toUser(s?.user); setUser(userRef.current);
+      viewingRef.current = null; setViewing(null); try { sessionStorage.removeItem("apply.viewing"); } catch { /* storage blocked */ }
+      reload();
     });
     return () => sub.subscription.unsubscribe();
   }, [reload]);
 
-  // Persist after every change once the first load has finished.
+  useEffect(() => { dataRef.current = data; }, [data]);
+
+  // Persist after the user changes something. Saves run one at a time.
   useEffect(() => {
-    if (!loaded.current || preview) return;
+    if (!loaded.current || preview || !dirty.current) return;
+    if (roleRef.current === "counsellor" && !viewingRef.current) return;
     const who = userRef.current?.id ?? "";
     const t = setTimeout(() => {
-      // Never write if the account changed or a reload started since this change was made.
-      if (!loaded.current || (userRef.current?.id ?? "") !== who) return;
-      (who ? supabaseRepo : localRepo).save(data).then(() => setError(""), (e: Error) => setError(`Could not save: ${e.message}`));
+      chain.current = chain.current.then(async () => {
+        // Never write if the account changed or a reload started since this change was made.
+        if (!loaded.current || (userRef.current?.id ?? "") !== who || !dirty.current) return;
+        dirty.current = false;
+        const snapshot = dataRef.current;
+        try {
+          if (!who) { await localRepo.save(snapshot); setError(""); return; }
+          const target = targetId();
+          const res = await saveRow(target, snapshot, stamp.current);
+          if (res.ok) { stamp.current = res.stamp; setError(""); return; }
+          // Someone else saved first. Take their version instead of overwriting it.
+          const row = await loadRow(target);
+          stamp.current = row.stamp; dirty.current = false; setData(row.data);
+          setNotice(viewingRef.current ? "The student changed this workspace at the same moment. Their latest version was loaded, so please redo your last change." : "Your counsellor changed this workspace at the same moment. Their latest version was loaded, so please redo your last change.");
+        } catch (e) {
+          dirty.current = true;
+          setError(`Could not save: ${(e as Error).message}`);
+        }
+      });
     }, 250);
     return () => clearTimeout(t);
   }, [data, preview]);
 
-  const mut = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);
+  // Pick up changes made by the other person (counsellor or student) while this page is open.
+  useEffect(() => {
+    const id = setInterval(async () => {
+      if (document.hidden || !loaded.current || dirty.current || !userRef.current) return;
+      if (roleRef.current === "counsellor" && !viewingRef.current) return;
+      const target = targetId();
+      try {
+        const s = await peekStamp(target);
+        if (s === stamp.current || dirty.current || target !== targetId()) return;
+        const row = await loadRow(target);
+        if (dirty.current) return;
+        stamp.current = row.stamp; setData(row.data);
+        setNotice(viewingRef.current ? "The student made changes. This page is now up to date." : "Your counsellor made changes. This page is now up to date.");
+      } catch { /* try again next time */ }
+    }, 15000);
+    const links = setInterval(refreshLinks, 60000);
+    return () => { clearInterval(id); clearInterval(links); };
+  }, [refreshLinks]);
+
+  const mut = useCallback((fn: (d: AppData) => AppData) => { dirty.current = true; setData((d) => fn(d)); }, []);
 
   const store = useMemo<Store>(() => {
     const addUniversity: Store["addUniversity"] = (u) => {
@@ -342,6 +450,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!pending) return "";
       try {
         await supabaseRepo.save(pending);
+        stamp.current = (await loadRow(userRef.current!.id)).stamp;
         const ids = pending.documents.flatMap((d) => d.versions.map((v) => v.fileId).filter(Boolean) as string[]);
         const failed = await uploadLocalFiles(ids, choice === "upload_remove");
         if (failed.length) {
@@ -359,9 +468,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const signOut = async () => { await supabase?.auth.signOut(); };
     const resetAll = () => {
       data.documents.forEach((d) => d.versions.forEach((v) => v.fileId && deleteFile(v.fileId)));
-      setFresh(false); setData(emptyData());
+      setFresh(false); dirty.current = true; setData(emptyData());
     };
-    const replaceAll = (n: AppData) => setData(n);
+    const replaceAll = (n: AppData) => { dirty.current = true; setData(n); };
+    const startViewing: Store["startViewing"] = (id, name) => {
+      viewingRef.current = { id, name }; setViewing({ id, name });
+      try { sessionStorage.setItem("apply.viewing", JSON.stringify({ id, name })); } catch { /* storage blocked */ }
+      reload();
+    };
+    const stopViewing: Store["stopViewing"] = () => {
+      viewingRef.current = null; setViewing(null); setNotice("");
+      try { sessionStorage.removeItem("apply.viewing"); } catch { /* storage blocked */ }
+      reload();
+    };
 
     const calendarItems: CalendarItem[] = [
       ...data.universities
@@ -381,6 +500,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     return {
       data, ready, error, preview, user, resolveLocal, signOut,
+      role, studentCode, viewing, startViewing, stopViewing, notice, clearNotice: () => setNotice(""), pendingRequests, refreshLinks,
       pendingLocal: pending ? { universities: pending.universities.length, documents: pending.documents.length } : null,
       hasDemo: data.universities.some((u) => u.demo),
       addUniversity, updateUniversity, deleteUniversity,
@@ -390,7 +510,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       upsertCell, addReqRow, renameReqRow, deleteReqRow, addDoc, updateDoc, deleteDoc, addVersion, deleteVersion,
       addOffer, updateOffer, deleteOffer, setChoice, addItem, updateItem, deleteItem, setGuideNote,
     };
-  }, [data, ready, error, preview, user, pending, mut, reload]);
+  }, [data, ready, error, preview, user, pending, mut, reload, role, studentCode, viewing, notice, pendingRequests, refreshLinks]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Award, CalendarDays, ChevronRight, ClipboardCheck, Columns3, Compass, DatabaseBackup, FileText, GraduationCap, House, LayoutGrid,
-  ListChecks, Menu, NotebookPen, SlidersHorizontal, Trophy, User, UserCheck, X, type LucideIcon,
+  ListChecks, Menu, NotebookPen, SlidersHorizontal, Trophy, User, UserCheck, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase";
@@ -47,12 +47,17 @@ const GROUPS: { heading: string; items: Item[] }[] = [
   { heading: "Settings", items: [
     { href: "/settings/profile", label: "Profile", icon: User },
     { href: "/settings/preferences", label: "Preferences", icon: SlidersHorizontal },
+    { href: "/settings/counsellors", label: "Counsellors", icon: Users },
     { href: "/settings/backup", label: "Data & Backup", icon: DatabaseBackup },
   ] },
 ];
+const COUNSELLOR_NAV: Item[] = [
+  { href: "/students", label: "Students", icon: Users },
+  { href: "/account", label: "Account", icon: User },
+];
 const norm = (p: string) => (p.length > 1 ? p.replace(/\/$/, "") : p);
 
-function NavItem({ item, path, onNavigate }: { item: Item; path: string; onNavigate?: () => void }) {
+function NavItem({ item, path, onNavigate, badge }: { item: Item; path: string; onNavigate?: () => void; badge?: number }) {
   const sec = COLOR[`/${item.href.split("/")[1]}`] ?? COLOR[item.href];
   const Icon = item.icon;
   const inside = norm(path) === item.href || norm(path).startsWith(`${item.href}/`);
@@ -66,6 +71,7 @@ function NavItem({ item, path, onNavigate }: { item: Item; path: string; onNavig
         className={cx(row, inside ? "font-medium text-ink" : "text-muted hover:bg-subtle/70 hover:text-ink")}>
         <Icon size={15} strokeWidth={2} style={{ color: sec?.color }} />
         <span className="flex-1">{item.label}</span>
+        {!!badge && <span className="rounded-full bg-coral px-1.5 text-[10px] font-semibold leading-4 text-white" aria-label={`${badge} waiting`}>{badge}</span>}
       </Link>
     );
   }
@@ -97,9 +103,10 @@ function NavItem({ item, path, onNavigate }: { item: Item; path: string; onNavig
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
-  const { data, user } = useStore();
+  const { data, user, role, viewing, pendingRequests } = useStore();
+  const counsellorHome = role === "counsellor" && !viewing;
   const p = data.profile;
-  const name = p.name || "Student";
+  const name = counsellorHome ? (user?.email.split("@")[0] ?? "Counsellor") : p.name || "Student";
   const sub = [p.curriculum, p.entryYear && `Class of ${p.entryYear}`].filter(Boolean).join(" · ") || "Set up your profile";
   return (
     <div className="flex h-full flex-col">
@@ -110,24 +117,37 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </Link>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-2" aria-label="Main">
-        <div className="space-y-0.5">{TOP.map((it) => <NavItem key={it.href} item={it} path={path} onNavigate={onNavigate} />)}</div>
-        {GROUPS.map((g) => (
-          <div key={g.heading} className="mt-4">
-            <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{g.heading}</p>
-            <div className="space-y-0.5">{g.items.map((it) => <NavItem key={it.href} item={it} path={path} onNavigate={onNavigate} />)}</div>
-          </div>
-        ))}
+        {counsellorHome ? (
+          <div className="space-y-0.5">{COUNSELLOR_NAV.map((it) => <NavItem key={it.href} item={it} path={path} onNavigate={onNavigate} />)}</div>
+        ) : (
+          <>
+            <div className="space-y-0.5">{TOP.map((it) => <NavItem key={it.href} item={it} path={path} onNavigate={onNavigate} />)}</div>
+            {GROUPS.map((g) => (
+              <div key={g.heading} className="mt-4">
+                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{g.heading}</p>
+                <div className="space-y-0.5">
+                  {g.items
+                    // A counsellor working in a student's workspace cannot wipe it or manage the student's counsellor links.
+                    .filter((it) => !(viewing && (it.href === "/settings/backup" || it.href === "/settings/counsellors")))
+                    // Students only see the Counsellors page when accounts are on.
+                    .filter((it) => it.href !== "/settings/counsellors" || role === "student")
+                    .map((it) => <NavItem key={it.href} item={it} path={path} onNavigate={onNavigate} badge={it.href === "/settings/counsellors" ? pendingRequests : undefined} />)}
+                </div>
+              </div>
+            ))}
+          </>
+        )}
       </nav>
       {supabaseConfigured && !user && (
         <Link href="/login" onClick={onNavigate} className="mx-2 mt-2 flex h-8 items-center justify-center rounded-md bg-accent text-[13px] font-medium text-white hover:bg-accent-ink">Sign in to save online</Link>
       )}
-      <Link href="/settings/profile" onClick={onNavigate} className="m-2 flex items-center gap-2.5 rounded-md border border-line bg-surface p-2 hover:bg-subtle/60">
+      <Link href={counsellorHome ? "/account" : "/settings/profile"} onClick={onNavigate} className="m-2 flex items-center gap-2.5 rounded-md border border-line bg-surface p-2 hover:bg-subtle/60">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-coral-soft text-[12px] font-semibold text-coral">
           {name.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-medium">{name}</span>
-          <span className="block truncate text-[11px] text-muted">{user?.email || sub}</span>
+          <span className="block truncate text-[11px] text-muted">{counsellorHome ? "Counsellor" : viewing ? `Viewing ${viewing.name || "student"}` : user?.email || sub}</span>
         </span>
       </Link>
     </div>
@@ -196,18 +216,30 @@ function MigrateModal() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { ready, data, error, hasDemo, clearDemo, preview } = useStore();
+  const { ready, data, error, hasDemo, clearDemo, preview, user, role, viewing, stopViewing, notice, clearNotice } = useStore();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const path = usePathname();
 
   useEffect(() => { setOpen(false); }, [path]);
 
-  useEffect(() => {
-    if (ready && !data.profile.onboarded && !preview) router.replace("/onboarding");
-  }, [ready, data.profile.onboarded, preview, router]);
+  const counsellorHome = role === "counsellor" && !viewing;
+  const counsellorPage = path.startsWith("/students") || path.startsWith("/account");
+  const waitingForRole = !!user && role === null;
 
-  if (!ready || (!data.profile.onboarded && !preview)) {
+  useEffect(() => {
+    if (ready && role !== "counsellor" && !data.profile.onboarded && !preview) router.replace("/onboarding");
+  }, [ready, role, data.profile.onboarded, preview, router]);
+  // Counsellors only see their own two pages until they open a student.
+  useEffect(() => {
+    if (ready && counsellorHome && !counsellorPage) router.replace("/students");
+  }, [ready, counsellorHome, counsellorPage, router]);
+  // The counsellor pages do not exist for students or guests.
+  useEffect(() => {
+    if (ready && !waitingForRole && role !== "counsellor" && counsellorPage) router.replace("/home");
+  }, [ready, waitingForRole, role, counsellorPage, router]);
+
+  if (!ready || waitingForRole || (role !== "counsellor" && !data.profile.onboarded && !preview) || (counsellorHome && !counsellorPage)) {
     return <LoadingScreen error={error} />;
   }
 
@@ -237,6 +269,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <button onClick={clearDemo} className="font-medium underline underline-offset-2">Clear demo data</button>
           )}
+        </div>
+      )}
+      {viewing && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-accent-soft px-4 py-2 text-[12px] text-accent-ink sm:px-8">
+          <span>You are working in <strong>{viewing.name || "this student"}</strong>&apos;s workspace. What you change is saved to their account.</span>
+          <button onClick={() => { stopViewing(); router.push("/students"); }} className="font-medium underline underline-offset-2">Back to students</button>
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="flex items-center justify-between gap-3 border-b border-line bg-amber-soft px-4 py-2 text-[12px] text-amber sm:px-8">
+          <span>{notice}</span>
+          <button onClick={clearNotice} className="font-medium underline underline-offset-2">Dismiss</button>
         </div>
       )}
       {error && <div className="border-b border-line bg-danger-soft px-4 py-2 text-[12px] text-danger sm:px-8">{error}</div>}

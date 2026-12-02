@@ -5,13 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { Button, Field, Input } from "./ui";
+import { Button, Field, Input, cx } from "./ui";
 
 export function AuthForm({ mode }: { mode: "in" | "up" }) {
   const router = useRouter();
   const { user } = useStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<"student" | "counsellor">("student");
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,8 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       } else {
         const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
         const { data, error } = await supabase!.auth.signUp({
-          email: email.trim(), password, options: { emailRedirectTo: `${window.location.origin}${base}/home/` },
+          email: email.trim(), password,
+          options: { emailRedirectTo: `${window.location.origin}${base}/home/`, data: { apply_role: role, display_name: name.trim() } },
         });
         if (error) setMsg(error.message);
         else if (!data.session) { setOk(true); setMsg("Check your email and click the confirmation link, then sign in."); }
@@ -65,6 +68,23 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
     <form onSubmit={submit} className="space-y-3 rounded-lg border border-line bg-surface p-5 shadow-card">
       <h1 className="text-lg font-semibold tracking-tight">{mode === "in" ? "Sign in" : "Create your account"}</h1>
       <p className="text-[12px] text-muted">{mode === "in" ? "Your workspace and files are saved to your account." : "Free. Your workspace and files are saved online, only you can open them."}</p>
+      {mode === "up" && (
+        <>
+          <div>
+            <span className="mb-1.5 block text-[12px] font-medium text-muted">I am a</span>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
+              {([["student", "Student", "Plan my own applications"], ["counsellor", "Counsellor", "Help students I advise"]] as const).map(([v, t, d]) => (
+                <button key={v} type="button" role="radio" aria-checked={role === v} onClick={() => setRole(v)}
+                  className={cx("rounded-md border p-2.5 text-left transition-colors", role === v ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-subtle")}>
+                  <span className="block text-[13px] font-medium">{t}</span>
+                  <span className="block text-[11px] text-muted">{d}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <Field label="Your name"><Input required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        </>
+      )}
       <Field label="Email"><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label="Password" hint={mode === "up" ? "At least 6 characters." : undefined}>
         <Input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />

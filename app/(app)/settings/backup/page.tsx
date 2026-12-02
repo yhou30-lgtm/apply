@@ -7,7 +7,7 @@ import { Button, Card, PageHeader, SectionHeader } from "@/components/ui";
 import { ConfirmDelete } from "@/components/forms";
 
 export default function Page() {
-  const { data, loadDemo, clearDemo, hasDemo, resetAll, replaceAll, user } = useStore();
+  const { data, loadDemo, clearDemo, hasDemo, resetAll, replaceAll, user, viewing } = useStore();
   const [confirmReset, setConfirmReset] = useState(false);
   const [msg, setMsg] = useState("");
   const file = useRef<HTMLInputElement>(null);
@@ -29,6 +29,7 @@ export default function Page() {
     }
   };
 
+  if (viewing) return <><PageHeader title="Data & Backup" /><p className="text-[13px] text-muted">Backup, import and delete are not available while you work in a student&apos;s workspace.</p></>;
   return (
     <>
       <PageHeader title="Data & Backup" />

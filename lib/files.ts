@@ -32,7 +32,12 @@ const idbPut = (id: string, file: Blob) => tx("readwrite", (s) => s.put(file, id
 const idbGet = (id: string) => tx<Blob | undefined>("readonly", (s) => s.get(id));
 const idbDelete = (id: string) => tx("readwrite", (s) => s.delete(id)).catch(() => undefined);
 
+/** While a counsellor works in a student's workspace, files live in the student's folder. */
+let owner: string | null = null;
+export function setFileOwner(id: string | null) { owner = id; }
+
 async function userId(): Promise<string | null> {
+  if (owner) return owner;
   if (!supabase) return null;
   const { data } = await supabase.auth.getSession();
   return data.session?.user.id ?? null;

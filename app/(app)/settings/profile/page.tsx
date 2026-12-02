@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Button, Card, Field, Input, PageHeader, Select, SectionHeader } from "@/components/ui";
 
 export default function Page() {
-  const { data, saveProfile, user, signOut } = useStore();
+  const { data, saveProfile, user, signOut, viewing } = useStore();
   const router = useRouter();
   const p = data.profile;
   return (
@@ -39,6 +39,7 @@ export default function Page() {
           </div>
         </Card>
 
+        {!viewing && (
         <Card>
           <SectionHeader title="Account" />
           <div className="space-y-3 p-4 text-[13px]">
@@ -60,6 +61,7 @@ export default function Page() {
             )}
           </div>
         </Card>
+        )}
       </div>
     </>
   );
