@@ -89,6 +89,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       <Field label="Password" hint={mode === "up" ? "At least 6 characters." : undefined}>
         <Input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
+      {mode === "in" && <p className="-mt-1 text-right text-[12px]"><Link className="text-accent underline" href="/forgot">Forgot password?</Link></p>}
       {msg && <p role={ok ? "status" : "alert"} className={ok ? "text-[12px] text-ok" : "text-[12px] text-danger"}>{msg}</p>}
       <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? "Please wait" : mode === "in" ? "Sign in" : "Create account"}</Button>
       <p className="text-center text-[12px] text-muted">

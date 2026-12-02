@@ -17,4 +17,4 @@ For local use, copy `.env.example` to `.env.local` and fill in the same two valu
 
 Notes
 - Supabase's built-in email sender is rate limited. For many sign-ups, add your own SMTP provider under Authentication > SMTP.
-- Password reset is not built yet.
+- Password reset: the link in the email opens `/reset/`. It is covered by the `https://yhou30-lgtm.github.io/apply/**` redirect URL from step 3.
